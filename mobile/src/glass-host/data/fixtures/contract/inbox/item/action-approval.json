@@ -1,0 +1,15 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_act001",
+ "experience": "meeting-notes",
+ "kind": "action_approval",
+ "question": "把会议纪要发给王总？",
+ "written_by": "system",
+ "created_at": 1790000000000,
+ "state": "pending",
+ "action_approval": {
+  "action_type": "email.send",
+  "action_summary": "通过邮件把《设计评审纪要》发给 wang@example.com",
+  "risk_level": "medium"
+ }
+}

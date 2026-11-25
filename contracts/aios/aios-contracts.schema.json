@@ -1,0 +1,5432 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "AiosContracts",
+ "$defs": {
+  "CommonError": {
+   "type": "object",
+   "required": [
+    "code",
+    "message",
+    "retryable"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "aios.error.invalid_payload",
+      "aios.error.unknown_signal",
+      "aios.error.invalid_condition",
+      "aios.error.permission_denied",
+      "aios.error.quota_exceeded",
+      "aios.error.duplicate_subscription",
+      "aios.error.not_found",
+      "aios.error.unsupported_operation",
+      "aios.error.evidence_expired",
+      "aios.error.internal",
+      "aios.error.invalid_output",
+      "aios.error.unknown_entry",
+      "aios.error.template_mismatch",
+      "aios.error.too_large"
+     ]
+    },
+    "message": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 256
+    },
+    "retryable": {
+     "type": "boolean"
+    },
+    "path": {
+     "description": "Where in the subscription the problem is, e.g. when.expr.all[1].",
+     "type": "string",
+     "maxLength": 256
+    },
+    "missing_permissions": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+     },
+     "maxItems": 12
+    }
+   },
+   "additionalProperties": false
+  },
+  "ItemId": {
+   "type": "string",
+   "pattern": "^ask_[A-Za-z0-9]{6,40}$"
+  },
+  "InboxSlug": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  "Label": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 8
+  },
+  "Attachments": {
+   "description": "Materials entries shown with the question, e.g. the three photos being asked about.",
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/EntryId"
+   },
+   "minItems": 1,
+   "maxItems": 12,
+   "uniqueItems": true
+  },
+  "Confirm": {
+   "type": "object",
+   "required": [
+    "primary_label",
+    "secondary_label"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "primary_label": {
+     "description": "Shown on the right.",
+     "$ref": "#/$defs/Label"
+    },
+    "secondary_label": {
+     "description": "Shown on the left.",
+     "$ref": "#/$defs/Label"
+    }
+   }
+  },
+  "Choose": {
+   "type": "object",
+   "required": [
+    "options"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "options": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{1,32}$"
+       },
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       }
+      }
+     }
+    },
+    "multiple": {
+     "type": "boolean",
+     "default": false
+    }
+   }
+  },
+  "Text": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "placeholder": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "max_length": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "default": 200
+    }
+   }
+  },
+  "Permission": {
+   "type": "object",
+   "required": [
+    "permission"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "permission": {
+     "type": "string",
+     "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+    }
+   }
+  },
+  "DataShare": {
+   "type": "object",
+   "required": [
+    "from_experience",
+    "what"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "from_experience": {
+     "$ref": "#/$defs/InboxSlug"
+    },
+    "what": {
+     "description": "The piece of data, in plain words.",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    }
+   }
+  },
+  "ActionApproval": {
+   "type": "object",
+   "required": [
+    "action_type",
+    "action_summary",
+    "risk_level"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "action_type": {
+     "description": "The tool or action being approved; a remembered yes applies to this type only.",
+     "type": "string",
+     "pattern": "^[a-z0-9_.-]{1,64}$"
+    },
+    "action_summary": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "risk_level": {
+     "description": "Set by the system. high (payment, deleting, moving money, anything irreversible) is asked every time.",
+     "enum": [
+      "low",
+      "medium",
+      "high"
+     ]
+    }
+   }
+  },
+  "AskRequest": {
+   "description": "Sent by the Experience, its agent, or the developer's server (with user_ref).",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "kind",
+    "question"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "user_ref": {
+     "$ref": "#/$defs/UserRef"
+    },
+    "kind": {
+     "enum": [
+      "confirm",
+      "choose",
+      "text"
+     ]
+    },
+    "question": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 80
+    },
+    "detail": {
+     "description": "Why it is asking, one or two sentences.",
+     "type": "string",
+     "maxLength": 300
+    },
+    "attachments": {
+     "$ref": "#/$defs/Attachments"
+    },
+    "expires_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "replaces": {
+     "description": "Replace an earlier pending question from the same Experience.",
+     "$ref": "#/$defs/ItemId"
+    },
+    "confirm": {
+     "$ref": "#/$defs/Confirm"
+    },
+    "choose": {
+     "$ref": "#/$defs/Choose"
+    },
+    "text": {
+     "$ref": "#/$defs/Text"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "confirm"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "confirm"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "choose"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "choose"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "text"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "choose"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "AskResult": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "item_id"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "item_id": {
+       "$ref": "#/$defs/ItemId"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "$ref": "#/$defs/CommonError"
+      }
+     }
+    }
+   ]
+  },
+  "InboxItem": {
+   "description": "What the phone shows in 需要你.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "item_id",
+    "experience",
+    "kind",
+    "question",
+    "written_by",
+    "created_at",
+    "state"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "item_id": {
+     "$ref": "#/$defs/ItemId"
+    },
+    "experience": {
+     "$ref": "#/$defs/InboxSlug"
+    },
+    "kind": {
+     "enum": [
+      "confirm",
+      "choose",
+      "text",
+      "permission",
+      "data_share",
+      "action_approval"
+     ]
+    },
+    "question": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 80
+    },
+    "detail": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "attachments": {
+     "$ref": "#/$defs/Attachments"
+    },
+    "written_by": {
+     "enum": [
+      "developer",
+      "agent",
+      "system"
+     ]
+    },
+    "created_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "expires_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "state": {
+     "enum": [
+      "pending",
+      "answered",
+      "dismissed",
+      "expired",
+      "withdrawn"
+     ]
+    },
+    "confirm": {
+     "$ref": "#/$defs/Confirm"
+    },
+    "choose": {
+     "$ref": "#/$defs/Choose"
+    },
+    "text": {
+     "$ref": "#/$defs/Text"
+    },
+    "permission": {
+     "$ref": "#/$defs/Permission"
+    },
+    "data_share": {
+     "$ref": "#/$defs/DataShare"
+    },
+    "action_approval": {
+     "$ref": "#/$defs/ActionApproval"
+    },
+    "experience_name": {
+     "description": "Shown as the card's title; filled in by the system.",
+     "type": "string",
+     "maxLength": 40
+    },
+    "urgent": {
+     "description": "System-set: the Experience is running and needs the answer now, so the phone shows it at once instead of leaving it in the list. Developers cannot set it.",
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "confirm"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "confirm"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "choose"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "choose"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "enum": [
+         "permission",
+         "data_share",
+         "action_approval"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "written_by": {
+        "const": "system"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "permission"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "permission"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "data_share"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "data_share"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "action_approval"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "action_approval"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "confirm"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "permission"
+         ]
+        },
+        {
+         "required": [
+          "data_share"
+         ]
+        },
+        {
+         "required": [
+          "action_approval"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "choose"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "permission"
+         ]
+        },
+        {
+         "required": [
+          "data_share"
+         ]
+        },
+        {
+         "required": [
+          "action_approval"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "text"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "permission"
+         ]
+        },
+        {
+         "required": [
+          "data_share"
+         ]
+        },
+        {
+         "required": [
+          "action_approval"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "permission"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "data_share"
+         ]
+        },
+        {
+         "required": [
+          "action_approval"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "data_share"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "permission"
+         ]
+        },
+        {
+         "required": [
+          "action_approval"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "action_approval"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirm"
+         ]
+        },
+        {
+         "required": [
+          "choose"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "permission"
+         ]
+        },
+        {
+         "required": [
+          "data_share"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "Answer": {
+   "description": "Delivered to the asking Experience. Not running: kept until it next starts; a guardian Experience is woken with start_reason inbox_answer.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "item_id",
+    "kind",
+    "outcome",
+    "at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "item_id": {
+     "$ref": "#/$defs/ItemId"
+    },
+    "kind": {
+     "enum": [
+      "confirm",
+      "choose",
+      "text",
+      "permission",
+      "data_share",
+      "action_approval"
+     ]
+    },
+    "outcome": {
+     "enum": [
+      "answered",
+      "dismissed",
+      "expired",
+      "withdrawn"
+     ]
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "confirmed": {
+     "description": "confirm: true means the primary (right) button.",
+     "type": "boolean"
+    },
+    "chosen": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$"
+     },
+     "minItems": 1,
+     "maxItems": 8,
+     "uniqueItems": true
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    },
+    "granted": {
+     "description": "permission / data_share / action_approval.",
+     "type": "boolean"
+    },
+    "lasts": {
+     "description": "When granted: until_uninstall is remembered until uninstall or revocation. Sensory permissions may instead use this_time for the current running Activity and phone connection; high-risk actions always use this_time. Ordinary actions and data shares use until_uninstall.",
+     "enum": [
+      "until_uninstall",
+      "this_time"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "outcome": {
+        "const": "answered"
+       }
+      }
+     },
+     "then": {
+      "allOf": [
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "confirm"
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "confirmed"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "choose"
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "chosen"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "const": "text"
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "text"
+         ]
+        }
+       },
+       {
+        "if": {
+         "properties": {
+          "kind": {
+           "enum": [
+            "permission",
+            "data_share",
+            "action_approval"
+           ]
+          }
+         }
+        },
+        "then": {
+         "required": [
+          "granted"
+         ]
+        }
+       }
+      ]
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        },
+        {
+         "required": [
+          "granted"
+         ]
+        },
+        {
+         "required": [
+          "lasts"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "granted": {
+        "const": true
+       }
+      },
+      "required": [
+       "granted"
+      ]
+     },
+     "then": {
+      "required": [
+       "lasts"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "lasts"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "confirm"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "granted"
+         ]
+        },
+        {
+         "required": [
+          "lasts"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "choose"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "granted"
+         ]
+        },
+        {
+         "required": [
+          "lasts"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "text"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "granted"
+         ]
+        },
+        {
+         "required": [
+          "lasts"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "permission"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "data_share"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "action_approval"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "chosen"
+         ]
+        },
+        {
+         "required": [
+          "confirmed"
+         ]
+        },
+        {
+         "required": [
+          "text"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "WithdrawRequest": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "item_id"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "item_id": {
+     "$ref": "#/$defs/ItemId"
+    }
+   }
+  },
+  "InterruptSlug": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  "RuleId": {
+   "type": "string",
+   "pattern": "^rul_[A-Za-z0-9]{3,40}$"
+  },
+  "Allow": {
+   "description": "all: anything. display_only: show on the glasses, no sound. allow_list_only: only Experiences on the allow list. none: nothing.",
+   "enum": [
+    "all",
+    "display_only",
+    "allow_list_only",
+    "none"
+   ]
+  },
+  "Rule": {
+   "type": "object",
+   "required": [
+    "rule_id",
+    "name",
+    "when",
+    "allow",
+    "enabled"
+   ],
+   "properties": {
+    "rule_id": {
+     "$ref": "#/$defs/RuleId"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "when": {
+     "description": "Same signal conditions as sub(signal). Semantic conditions are not allowed in user rules.",
+     "$ref": "#/$defs/Expr"
+    },
+    "allow": {
+     "$ref": "#/$defs/Allow"
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false
+  },
+  "InterruptBlock": {
+   "type": "object",
+   "required": [
+    "experience"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "experience": {
+     "$ref": "#/$defs/InterruptSlug"
+    },
+    "until": {
+     "description": "Epoch ms; absent means until the user removes it.",
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "UserSettings": {
+   "description": "Set by the user in 设置 → 什么时候可以打断你. Maintained by the system; Experiences cannot read or change it.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "rules",
+    "allow_list",
+    "block_list"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Rule"
+     },
+     "maxItems": 8
+    },
+    "allow_list": {
+     "description": "Pass allow_list_only rules (the user's 紧急).",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/InterruptSlug"
+     },
+     "maxItems": 16,
+     "uniqueItems": true
+    },
+    "block_list": {
+     "description": "Never played, whatever the rules say. An Experience may be on both lists; the block list wins, so a muted urgent Experience is urgent again when the mute ends.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/InterruptBlock"
+     },
+     "maxItems": 64
+    }
+   },
+   "additionalProperties": false
+  },
+  "InterruptOutput": {
+   "description": "An Experience shows or says something. It is sent immediately; the gate decides what reaches the user.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "text",
+    "channel"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "channel": {
+     "enum": [
+      "display",
+      "voice",
+      "display_and_voice"
+     ],
+     "description": "When an Experience output carries no channel, the gate treats it as display_and_voice."
+    },
+    "inbox_item_id": {
+     "description": "Points to a question waiting in 需要你.",
+     "type": "string",
+     "pattern": "^ask_[A-Za-z0-9]{6,40}$"
+    },
+    "output_id": {
+     "description": "Points to an output in Assets.",
+     "type": "string",
+     "pattern": "^out_[A-Za-z0-9]{6,40}$"
+    }
+   },
+   "additionalProperties": false
+  },
+  "OutputResult": {
+   "description": "Returned at once so the Experience knows whether the user got it. Suppressed outputs are kept in a list the user can look at later.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "output_ref",
+    "outcome",
+    "at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "output_ref": {
+     "type": "string",
+     "pattern": "^utt_[A-Za-z0-9]{6,40}$"
+    },
+    "outcome": {
+     "description": "played: as requested. display_only: the sound was dropped. suppressed: nothing reached the user.",
+     "enum": [
+      "played",
+      "display_only",
+      "suppressed"
+     ]
+    },
+    "reason": {
+     "enum": [
+      "user_rule",
+      "block_list",
+      "realtime_in_front",
+      "someone_else_speaking",
+      "glasses_disconnected",
+      "voice_delivered",
+      "no_display"
+     ]
+    },
+    "rule_id": {
+     "$ref": "#/$defs/RuleId"
+    },
+    "fallback": {
+     "description": "The output needed a display the glasses do not have, and the developer and the user both allowed this instead. voice: spoken (outcome played). phone_notification: sent to the phone as a notification, never spoken. Absent: delivered as asked, or kept (suppressed, reason no_display).",
+     "enum": [
+      "voice",
+      "phone_notification"
+     ]
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "outcome": {
+        "const": "played"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "reason"
+       ]
+      }
+     },
+     "else": {
+      "required": [
+       "reason"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "reason": {
+        "const": "user_rule"
+       }
+      },
+      "required": [
+       "reason"
+      ]
+     },
+     "then": {
+      "required": [
+       "rule_id"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "rule_id"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "Feedback": {
+   "description": "What the user did with something that was played. mute_* adds the Experience to the block list.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "output_ref",
+    "action",
+    "at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "output_ref": {
+     "type": "string",
+     "pattern": "^utt_[A-Za-z0-9]{6,40}$"
+    },
+    "action": {
+     "enum": [
+      "opened",
+      "dismissed",
+      "mute_1h",
+      "mute_today",
+      "mute_always"
+     ]
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "HeldOutput": {
+   "description": "One output the gate did not let through, for the 刚才没打扰你的 list.",
+   "type": "object",
+   "required": [
+    "output_ref",
+    "experience",
+    "text",
+    "channel",
+    "reason",
+    "at"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "output_ref": {
+     "type": "string",
+     "pattern": "^utt_[A-Za-z0-9]{6,40}$"
+    },
+    "experience": {
+     "$ref": "#/$defs/InterruptSlug"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000
+    },
+    "channel": {
+     "enum": [
+      "display",
+      "voice",
+      "display_and_voice"
+     ]
+    },
+    "outcome": {
+     "enum": [
+      "display_only",
+      "suppressed"
+     ]
+    },
+    "reason": {
+     "enum": [
+      "user_rule",
+      "block_list",
+      "realtime_in_front",
+      "someone_else_speaking",
+      "glasses_disconnected",
+      "voice_delivered",
+      "no_display"
+     ]
+    },
+    "rule_id": {
+     "$ref": "#/$defs/RuleId"
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "UserRef": {
+   "description": "Pseudonymous id, different for every developer. Never the phone number or account id.",
+   "type": "string",
+   "pattern": "^usr_[A-Za-z0-9]{16,40}$"
+  },
+  "ExportDeclaration": {
+   "description": "Fragment of the Experience package.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "endpoint",
+    "kinds"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "endpoint": {
+     "type": "string",
+     "pattern": "^https://[^\\s]{4,2000}$"
+    },
+    "kinds": {
+     "description": "Which entry kinds are sent.",
+     "type": "array",
+     "items": {
+      "enum": [
+       "event",
+       "evidence",
+       "note",
+       "image"
+      ]
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    }
+   },
+   "additionalProperties": false
+  },
+  "Delivery": {
+   "description": "POSTed to the endpoint. Retried with backoff for up to 24 hours until the server answers 2xx.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "delivery_id",
+    "experience",
+    "user_ref",
+    "sent_at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "delivery_id": {
+     "type": "string",
+     "pattern": "^dlv_[A-Za-z0-9]{6,40}$"
+    },
+    "experience": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "user_ref": {
+     "$ref": "#/$defs/UserRef"
+    },
+    "sent_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Entry"
+     },
+     "maxItems": 100
+    },
+    "deleted": {
+     "description": "Entries the user deleted. The developer must delete their copies.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/EntryId"
+     },
+     "maxItems": 1000
+    },
+    "revoked": {
+     "description": "The user withdrew sharing or removed the Experience. The developer must delete everything for this user_ref.",
+     "const": true
+    },
+    "answers": {
+     "description": "Answers to questions the developer's server asked.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Answer"
+     },
+     "maxItems": 100
+    }
+   },
+   "additionalProperties": false,
+   "anyOf": [
+    {
+     "required": [
+      "entries"
+     ]
+    },
+    {
+     "required": [
+      "deleted"
+     ]
+    },
+    {
+     "required": [
+      "revoked"
+     ]
+    },
+    {
+     "required": [
+      "answers"
+     ]
+    }
+   ]
+  },
+  "EntryId": {
+   "type": "string",
+   "pattern": "^ent_[A-Za-z0-9]{6,40}$"
+  },
+  "Tags": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 32
+   },
+   "maxItems": 8
+  },
+  "Entry": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "entry_id",
+    "kind",
+    "created_at",
+    "written_by"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "entry_id": {
+     "$ref": "#/$defs/EntryId"
+    },
+    "kind": {
+     "enum": [
+      "event",
+      "evidence",
+      "note",
+      "image"
+     ]
+    },
+    "created_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "written_by": {
+     "enum": [
+      "system",
+      "developer",
+      "agent"
+     ]
+    },
+    "tags": {
+     "$ref": "#/$defs/Tags"
+    },
+    "event": {
+     "$ref": "#/$defs/SubscriptionEvent"
+    },
+    "evidence": {
+     "$ref": "#/$defs/Evidence"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4000
+    },
+    "image": {
+     "$ref": "#/$defs/Image"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "event"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "event"
+      ],
+      "properties": {
+       "written_by": {
+        "const": "system"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "evidence"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "evidence"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "note"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "text"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "image"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "image"
+      ]
+     }
+    },
+    {
+     "description": "Exactly one payload field.",
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "event",
+         "evidence"
+        ]
+       },
+       {
+        "required": [
+         "event",
+         "text"
+        ]
+       },
+       {
+        "required": [
+         "event",
+         "image"
+        ]
+       },
+       {
+        "required": [
+         "evidence",
+         "text"
+        ]
+       },
+       {
+        "required": [
+         "evidence",
+         "image"
+        ]
+       },
+       {
+        "required": [
+         "text",
+         "image"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Image": {
+   "type": "object",
+   "required": [
+    "mime",
+    "width",
+    "height",
+    "data_base64"
+   ],
+   "properties": {
+    "mime": {
+     "enum": [
+      "image/jpeg",
+      "image/png"
+     ]
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2048
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2048
+    },
+    "data_base64": {
+     "type": "string",
+     "contentEncoding": "base64",
+     "minLength": 1,
+     "maxLength": 2800000
+    }
+   },
+   "additionalProperties": false
+  },
+  "KeepEvidenceRequest": {
+   "description": "Turn a short-lived evidence token into a permanent entry. Must happen before the token expires.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "token"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "token": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 256
+    },
+    "tags": {
+     "$ref": "#/$defs/Tags"
+    }
+   },
+   "additionalProperties": false
+  },
+  "AddEntryRequest": {
+   "description": "Add a note or an image written by the developer (or the agent).",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "kind"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "kind": {
+     "enum": [
+      "note",
+      "image"
+     ]
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4000
+    },
+    "image": {
+     "$ref": "#/$defs/Image"
+    },
+    "tags": {
+     "$ref": "#/$defs/Tags"
+    }
+   },
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "note"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "text"
+    ],
+    "not": {
+     "required": [
+      "image"
+     ]
+    }
+   },
+   "else": {
+    "required": [
+     "image"
+    ],
+    "not": {
+     "required": [
+      "text"
+     ]
+    }
+   }
+  },
+  "QueryRequest": {
+   "type": "object",
+   "required": [
+    "schema_version"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "from": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "to": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "kinds": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "event",
+       "evidence",
+       "note",
+       "image"
+      ]
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    },
+    "tags": {
+     "description": "All listed tags must be present on an entry (AND).",
+     "$ref": "#/$defs/Tags"
+    },
+    "cursor": {
+     "type": "string",
+     "maxLength": 256
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 50
+    }
+   },
+   "additionalProperties": false
+  },
+  "QueryResult": {
+   "type": "object",
+   "required": [
+    "entries"
+   ],
+   "properties": {
+    "entries": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Entry"
+     },
+     "maxItems": 200
+    },
+    "next_cursor": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 256
+    }
+   },
+   "additionalProperties": false
+  },
+  "Cites": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/EntryId"
+   },
+   "minItems": 1,
+   "maxItems": 20,
+   "uniqueItems": true
+  },
+  "OutputBlock": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "type",
+      "text"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "const": "heading"
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "type",
+      "text"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "const": "paragraph"
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4000
+      },
+      "cites": {
+       "$ref": "#/$defs/Cites"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "type",
+      "items"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "const": "bullets"
+      },
+      "items": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 50,
+       "items": {
+        "type": "object",
+        "required": [
+         "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+         },
+         "cites": {
+          "$ref": "#/$defs/Cites"
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "type",
+      "text",
+      "cites"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "const": "quote"
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 1000
+      },
+      "cites": {
+       "$ref": "#/$defs/Cites"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "type",
+      "entry_id"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "const": "image"
+      },
+      "entry_id": {
+       "$ref": "#/$defs/EntryId"
+      },
+      "caption": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    {
+     "$ref": "#/$defs/MetricBlock"
+    }
+   ]
+  },
+  "MetricBlock": {
+   "type": "object",
+   "required": [
+    "type",
+    "label",
+    "value"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "const": "metric"
+    },
+    "label": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "value": {
+     "type": "number"
+    },
+    "unit": {
+     "type": "string",
+     "maxLength": 12
+    },
+    "min": {
+     "type": "number"
+    },
+    "max": {
+     "type": "number"
+    },
+    "cites": {
+     "$ref": "#/$defs/Cites"
+    }
+   }
+  },
+  "ReportBody": {
+   "type": "object",
+   "required": [
+    "sections"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "sections": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "required": [
+       "heading",
+       "blocks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "heading": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "blocks": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/OutputBlock"
+        },
+        "minItems": 1,
+        "maxItems": 40
+       }
+      }
+     }
+    }
+   }
+  },
+  "TimelineBody": {
+   "type": "object",
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 500,
+     "items": {
+      "type": "object",
+      "required": [
+       "at",
+       "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "at": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 1000
+       },
+       "cites": {
+        "$ref": "#/$defs/Cites"
+       }
+      }
+     }
+    }
+   }
+  },
+  "ListBody": {
+   "type": "object",
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 500,
+     "items": {
+      "type": "object",
+      "required": [
+       "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       "done": {
+        "type": "boolean"
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 500
+       },
+       "cites": {
+        "$ref": "#/$defs/Cites"
+       }
+      }
+     }
+    }
+   }
+  },
+  "MetricBody": {
+   "type": "object",
+   "required": [
+    "metrics"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "metrics": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "required": [
+       "label",
+       "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "type": "string",
+        "maxLength": 12
+       },
+       "min": {
+        "type": "number"
+       },
+       "max": {
+        "type": "number"
+       },
+       "series": {
+        "type": "array",
+        "maxItems": 366,
+        "items": {
+         "type": "object",
+         "required": [
+          "at",
+          "value"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "at": {
+           "type": "integer",
+           "minimum": 0
+          },
+          "value": {
+           "type": "number"
+          }
+         }
+        }
+       },
+       "cites": {
+        "$ref": "#/$defs/Cites"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GalleryBody": {
+   "type": "object",
+   "required": [
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 200,
+     "items": {
+      "type": "object",
+      "required": [
+       "entry_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "entry_id": {
+        "$ref": "#/$defs/EntryId"
+       },
+       "caption": {
+        "type": "string",
+        "maxLength": 200
+       }
+      }
+     }
+    }
+   }
+  },
+  "DocumentBody": {
+   "type": "object",
+   "required": [
+    "blocks"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "blocks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OutputBlock"
+     },
+     "minItems": 1,
+     "maxItems": 200
+    }
+   }
+  },
+  "OutputOutput": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "format",
+    "title",
+    "body"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "format": {
+     "enum": [
+      "report",
+      "timeline",
+      "list",
+      "metric",
+      "gallery",
+      "document"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "summary": {
+     "description": "One line shown in Assets lists.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "period": {
+     "type": "object",
+     "required": [
+      "from",
+      "to"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "from": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "to": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "template_id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "body": {
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "report"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/ReportBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "timeline"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/TimelineBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "list"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/ListBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "metric"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/MetricBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "gallery"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/GalleryBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "format": {
+        "const": "document"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "body": {
+        "$ref": "#/$defs/DocumentBody"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "template_id"
+      ]
+     },
+     "then": {
+      "properties": {
+       "format": {
+        "const": "report"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "ReportTemplate": {
+   "description": "Optional, declared in the Experience package. Submissions naming it are checked: required sections present, in order, with allowed block types.",
+   "type": "object",
+   "required": [
+    "id",
+    "format",
+    "sections"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "format": {
+     "const": "report"
+    },
+    "sections": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "required": [
+       "heading",
+       "required",
+       "blocks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "heading": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "required": {
+        "type": "boolean"
+       },
+       "blocks": {
+        "type": "array",
+        "items": {
+         "enum": [
+          "heading",
+          "paragraph",
+          "bullets",
+          "quote",
+          "image",
+          "metric"
+         ]
+        },
+        "minItems": 1,
+        "uniqueItems": true
+       }
+      }
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "SubmitRequest": {
+   "description": "Sent by the developer's server (or the Experience) to hand back an output.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "user_ref",
+    "output"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "user_ref": {
+     "$ref": "#/$defs/UserRef"
+    },
+    "replaces": {
+     "description": "Update an earlier output instead of adding a new one.",
+     "type": "string",
+     "pattern": "^out_[A-Za-z0-9]{6,40}$"
+    },
+    "output": {
+     "$ref": "#/$defs/OutputOutput"
+    }
+   },
+   "additionalProperties": false
+  },
+  "SubmitResult": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "output_id"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "output_id": {
+       "type": "string",
+       "pattern": "^out_[A-Za-z0-9]{6,40}$"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "$ref": "#/$defs/CommonError"
+      },
+      "issues": {
+       "description": "Optional: every problem found (up to 20), so a model can fix them all in one retry. error is the first of them.",
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/CommonError"
+       },
+       "minItems": 1,
+       "maxItems": 20
+      }
+     }
+    }
+   ]
+  },
+  "SignalValue": {
+   "type": [
+    "string",
+    "number",
+    "boolean",
+    "null"
+   ]
+  },
+  "SubscriptionEvent": {
+   "description": "Same shape for signal and semantic subscriptions; semantic events add confidence and description.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "event_id",
+    "subscription_id",
+    "kind",
+    "occurred_at",
+    "delivered_at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "event_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "subscription_id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "semantic"
+     ]
+    },
+    "occurred_at": {
+     "description": "When the condition became true (epoch ms).",
+     "type": "integer",
+     "minimum": 0
+    },
+    "delivered_at": {
+     "description": "When the event left the runtime (epoch ms).",
+     "type": "integer",
+     "minimum": 0
+    },
+    "signals": {
+     "description": "Values of the signals involved, at occurred_at. A semantic event may carry the signals that gated it (place, time, and so on).",
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/SignalValue"
+     },
+     "maxProperties": 16
+    },
+    "confidence": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "description": {
+     "description": "One short sentence of what was seen or heard.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "evidence": {
+     "description": "A short-lived token for fetching the evidence (e.g. an image crop) through a separate call.",
+     "type": "object",
+     "required": [
+      "token",
+      "expires_at"
+     ],
+     "properties": {
+      "token": {
+       "type": "string",
+       "minLength": 16,
+       "maxLength": 256
+      },
+      "expires_at": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "semantic"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "confidence",
+       "description"
+      ]
+     },
+     "else": {
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "confidence"
+         ]
+        },
+        {
+         "required": [
+          "description"
+         ]
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "SignalReading": {
+   "description": "Result of reading a signal's current value.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "signal",
+    "available",
+    "as_of"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "signal": {
+     "type": "string",
+     "pattern": "^[a-z]+(\\.[a-z_]+)+$"
+    },
+    "available": {
+     "type": "boolean"
+    },
+    "value": {
+     "$ref": "#/$defs/SignalValue"
+    },
+    "unavailable_reason": {
+     "enum": [
+      "permission_denied",
+      "device_disconnected",
+      "not_supported",
+      "no_data_yet"
+     ]
+    },
+    "as_of": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "available": {
+      "const": true
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "value"
+    ],
+    "not": {
+     "required": [
+      "unavailable_reason"
+     ]
+    }
+   },
+   "else": {
+    "required": [
+     "unavailable_reason"
+    ],
+    "not": {
+     "required": [
+      "value"
+     ]
+    }
+   }
+  },
+  "SignalReport": {
+   "description": "Phone to backend: a batch of signal values the phone and glasses know. Sent on the device connection as {type: signals}.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "type",
+    "readings"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "type": {
+     "const": "signals"
+    },
+    "readings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SignalReading"
+     },
+     "minItems": 1,
+     "maxItems": 50
+    },
+    "timezone": {
+     "description": "IANA name, e.g. Asia/Shanghai. Needed for time.local, time.weekday and daylight.",
+     "type": "string",
+     "maxLength": 64
+    },
+    "location": {
+     "description": "Coarse or precise position, for place, weather and geofence signals. Only sent when the user granted location.",
+     "type": "object",
+     "required": [
+      "lat",
+      "lng"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "lat": {
+       "type": "number",
+       "minimum": -90,
+       "maximum": 90
+      },
+      "lng": {
+       "type": "number",
+       "minimum": -180,
+       "maximum": 180
+      },
+      "accuracy_m": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    },
+    "transcript": {
+     "description": "A snippet of the user's own transcribed speech, for audio.keyword. Kept only long enough to match.",
+     "type": "object",
+     "required": [
+      "text",
+      "at"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 2000
+      },
+      "at": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "StreamRequest": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "source"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "source": {
+     "enum": [
+      "audio",
+      "video"
+     ]
+    },
+    "video": {
+     "$ref": "#/$defs/VideoOptions"
+    },
+    "audio": {
+     "$ref": "#/$defs/AudioOptions"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "source": {
+        "const": "video"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "audio"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "source": {
+        "const": "audio"
+       }
+      }
+     },
+     "then": {
+      "not": {
+       "required": [
+        "video"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "VideoOptions": {
+   "type": "object",
+   "properties": {
+    "fps": {
+     "enum": [
+      1,
+      2,
+      7,
+      15,
+      24,
+      30
+     ],
+     "default": 2
+    },
+    "max_resolution": {
+     "enum": [
+      "360p",
+      "540p",
+      "720p"
+     ],
+     "default": "540p"
+    },
+    "keep_latest": {
+     "description": "When the subscriber is slower than the stream, keep only the newest N frames.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8,
+     "default": 1
+    }
+   },
+   "additionalProperties": false
+  },
+  "AudioOptions": {
+   "type": "object",
+   "properties": {
+    "sample_rate_hz": {
+     "const": 16000,
+     "default": 16000
+    },
+    "format": {
+     "const": "pcm_s16le",
+     "default": "pcm_s16le"
+    },
+    "chunk_ms": {
+     "enum": [
+      20,
+      40,
+      100
+     ],
+     "default": 40
+    }
+   },
+   "additionalProperties": false
+  },
+  "StreamChunk": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "stream_id",
+    "seq",
+    "captured_at",
+    "source",
+    "data_base64"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "stream_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "captured_at": {
+     "description": "Unix epoch milliseconds on the capturing device.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "dropped_before": {
+     "description": "Chunks dropped since the previous delivered chunk.",
+     "type": "integer",
+     "minimum": 0,
+     "default": 0
+    },
+    "source": {
+     "enum": [
+      "audio",
+      "video"
+     ]
+    },
+    "mime": {
+     "enum": [
+      "image/jpeg",
+      "audio/pcm"
+     ]
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1280
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1280
+    },
+    "samples": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "data_base64": {
+     "type": "string",
+     "contentEncoding": "base64",
+     "minLength": 1
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "source": {
+        "const": "video"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "width",
+       "height"
+      ],
+      "properties": {
+       "mime": {
+        "const": "image/jpeg"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "source": {
+        "const": "audio"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "samples"
+      ],
+      "properties": {
+       "mime": {
+        "const": "audio/pcm"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "StreamOpened": {
+   "description": "Reply to stream(): what the host actually granted, which may be less than asked for.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "stream_id",
+    "source"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "stream_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "source": {
+     "enum": [
+      "audio",
+      "video"
+     ]
+    },
+    "video": {
+     "$ref": "#/$defs/VideoOptions"
+    },
+    "audio": {
+     "$ref": "#/$defs/AudioOptions"
+    },
+    "reduced_by": {
+     "description": "Why the grant is below the request, if it is.",
+     "enum": [
+      "permission",
+      "battery_budget",
+      "device_limit",
+      "sensor_busy"
+     ]
+    }
+   }
+  },
+  "BoostRequest": {
+   "description": "The system asks the perception bus to look closer for a short while (look a few more frames).",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "fps",
+    "duration_ms"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "fps": {
+     "enum": [
+      1,
+      2,
+      7,
+      15,
+      24
+     ]
+    },
+    "duration_ms": {
+     "type": "integer",
+     "minimum": 1000,
+     "maximum": 30000
+    }
+   }
+  },
+  "Subscription": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "id",
+    "when"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "id": {
+     "description": "Chosen by the developer, unique within one Experience.",
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+    },
+    "when": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/SignalCondition"
+      },
+      {
+       "$ref": "#/$defs/SemanticCondition"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "SignalCondition": {
+   "description": "Layer 2. Exact and deterministic: the same signal values always give the same result.",
+   "type": "object",
+   "required": [
+    "kind",
+    "expr"
+   ],
+   "properties": {
+    "kind": {
+     "const": "signal"
+    },
+    "expr": {
+     "$ref": "#/$defs/Expr"
+    },
+    "fire": {
+     "description": "enter: when the expression becomes true. leave: when it stops being true.",
+     "enum": [
+      "enter",
+      "leave"
+     ],
+     "default": "enter"
+    }
+   },
+   "additionalProperties": false
+  },
+  "SemanticCondition": {
+   "description": "Layer 3. Any sentence. The runtime decides how to judge it; results carry a confidence.",
+   "type": "object",
+   "required": [
+    "kind",
+    "text"
+   ],
+   "properties": {
+    "kind": {
+     "const": "semantic"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 500
+    }
+   },
+   "additionalProperties": false
+  },
+  "Expr": {
+   "oneOf": [
+    {
+     "$ref": "#/$defs/All"
+    },
+    {
+     "$ref": "#/$defs/Any"
+    },
+    {
+     "$ref": "#/$defs/Not"
+    },
+    {
+     "$ref": "#/$defs/Leaf"
+    }
+   ]
+  },
+  "All": {
+   "type": "object",
+   "required": [
+    "all"
+   ],
+   "properties": {
+    "all": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Expr"
+     },
+     "minItems": 2,
+     "maxItems": 8
+    }
+   },
+   "additionalProperties": false
+  },
+  "Any": {
+   "type": "object",
+   "required": [
+    "any"
+   ],
+   "properties": {
+    "any": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Expr"
+     },
+     "minItems": 2,
+     "maxItems": 8
+    }
+   },
+   "additionalProperties": false
+  },
+  "Not": {
+   "type": "object",
+   "required": [
+    "not"
+   ],
+   "properties": {
+    "not": {
+     "$ref": "#/$defs/Expr"
+    }
+   },
+   "additionalProperties": false
+  },
+  "Leaf": {
+   "description": "Which operators and values are valid depends on the signal type in signals.catalog.json.",
+   "type": "object",
+   "required": [
+    "signal",
+    "op"
+   ],
+   "properties": {
+    "signal": {
+     "type": "string",
+     "pattern": "^[a-z]+(\\.[a-z_]+)+$"
+    },
+    "op": {
+     "enum": [
+      "eq",
+      "in",
+      "contains",
+      "lt",
+      "lte",
+      "gt",
+      "gte",
+      "between",
+      "is",
+      "changes"
+     ]
+    },
+    "value": {
+     "oneOf": [
+      {
+       "type": "string",
+       "maxLength": 128
+      },
+      {
+       "type": "number"
+      },
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "minItems": 1,
+       "maxItems": 32
+      }
+     ]
+    },
+    "params": {
+     "type": "object",
+     "maxProperties": 8
+    },
+    "for_ms": {
+     "description": "The leaf must hold continuously for this long.",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 3600000
+    }
+   },
+   "additionalProperties": false
+  },
+  "PhoneSlug": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  },
+  "Ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "Developer": {
+   "description": "Rendered in light blue; tapping opens the developer page.",
+   "type": "object",
+   "required": [
+    "developer_id",
+    "name"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "developer_id": {
+     "type": "string",
+     "pattern": "^dev_[a-z0-9_]{2,40}$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    }
+   }
+  },
+  "Device": {
+   "type": "object",
+   "required": [
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "state": {
+     "enum": [
+      "connected",
+      "nearby_unreachable",
+      "none"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "battery_pct": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "remaining_minutes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "has_camera": {
+     "type": "boolean"
+    }
+   },
+   "if": {
+    "properties": {
+     "state": {
+      "const": "none"
+     }
+    }
+   },
+   "then": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "name"
+       ]
+      },
+      {
+       "required": [
+        "battery_pct"
+       ]
+      }
+     ]
+    }
+   },
+   "else": {
+    "required": [
+     "name",
+     "has_camera"
+    ]
+   }
+  },
+  "InboxPreview": {
+   "type": "object",
+   "required": [
+    "item_id",
+    "experience_name",
+    "question",
+    "created_at"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "item_id": {
+     "type": "string",
+     "pattern": "^ask_[A-Za-z0-9]{6,40}$"
+    },
+    "experience_name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "question": {
+     "type": "string",
+     "maxLength": 80
+    },
+    "kind_label": {
+     "description": "e.g. 授权请求 for permission items.",
+     "type": "string",
+     "maxLength": 12
+    },
+    "created_at": {
+     "$ref": "#/$defs/Ms"
+    }
+   }
+  },
+  "Running": {
+   "description": "正在发生 card. Only this may show the breathing dot.",
+   "type": "object",
+   "required": [
+    "slug",
+    "name",
+    "mode",
+    "started_at",
+    "status_line"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "slug": {
+     "$ref": "#/$defs/PhoneSlug"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "mode": {
+     "enum": [
+      "realtime",
+      "guardian"
+     ]
+    },
+    "started_at": {
+     "$ref": "#/$defs/Ms"
+    },
+    "status_line": {
+     "description": "e.g. 正在转录这场会议 · 已记录 3 个决定",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  },
+  "ExperienceRow": {
+   "type": "object",
+   "required": [
+    "slug",
+    "name",
+    "mode",
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "slug": {
+     "$ref": "#/$defs/PhoneSlug"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "icon_url": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "mode": {
+     "enum": [
+      "realtime",
+      "guardian"
+     ]
+    },
+    "state": {
+     "description": "installed → enabled → running.",
+     "enum": [
+      "installed",
+      "enabled",
+      "running"
+     ]
+    },
+    "trigger_summary": {
+     "description": "Guardian only, e.g. 看到外语时 / 每天夜里.",
+     "type": "string",
+     "maxLength": 20
+    },
+    "status_line": {
+     "description": "Guardian only, while it is running: what it is doing now, in step with its Activity, e.g. 正在看着 · 12 分钟. Shown instead of the trigger.",
+     "type": "string",
+     "maxLength": 24
+    },
+    "needs": {
+     "description": "Shown instead of the trigger when something is missing.",
+     "enum": [
+      "permission",
+      "capability",
+      "glasses"
+     ]
+    }
+   }
+  },
+  "Home": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "device",
+    "needs_you",
+    "happening",
+    "guarding"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "device": {
+     "$ref": "#/$defs/Device"
+    },
+    "needs_you": {
+     "type": "object",
+     "required": [
+      "count",
+      "items"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "count": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/InboxPreview"
+       },
+       "maxItems": 3
+      }
+     }
+    },
+    "happening": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/Running"
+     },
+     "maxItems": 8
+    },
+    "guarding": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ExperienceRow"
+     },
+     "maxItems": 64
+    },
+    "recent": {
+     "description": "刚刚发生: what quietly happened, newest first.",
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "type": "object",
+      "required": [
+       "text",
+       "experience_name",
+       "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+       },
+       "experience_name": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "at": {
+        "$ref": "#/$defs/Ms"
+       },
+       "output_id": {
+        "type": "string",
+        "pattern": "^out_[A-Za-z0-9]{6,40}$"
+       }
+      }
+     }
+    }
+   }
+  },
+  "MyExperiences": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "realtime",
+    "guardian"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "realtime": {
+     "description": "At most one may be enabled or running.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ExperienceRow"
+     }
+    },
+    "guardian": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ExperienceRow"
+     }
+    }
+   }
+  },
+  "PermissionRow": {
+   "type": "object",
+   "required": [
+    "permission",
+    "name",
+    "purpose",
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "permission": {
+     "type": "string",
+     "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 20
+    },
+    "purpose": {
+     "description": "Why it needs it, written by the developer.",
+     "type": "string",
+     "maxLength": 60
+    },
+    "state": {
+     "enum": [
+      "allowed",
+      "while_running",
+      "this_time",
+      "not_allowed",
+      "never_requested"
+     ]
+    },
+    "in_use": {
+     "type": "boolean"
+    },
+    "last_used_at": {
+     "$ref": "#/$defs/Ms"
+    }
+   }
+  },
+  "OutputSummary": {
+   "type": "object",
+   "required": [
+    "output_id",
+    "format",
+    "title",
+    "experience",
+    "created_at"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "output_id": {
+     "type": "string",
+     "pattern": "^out_[A-Za-z0-9]{6,40}$"
+    },
+    "format": {
+     "enum": [
+      "report",
+      "timeline",
+      "list",
+      "metric",
+      "gallery",
+      "document"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 80
+    },
+    "summary": {
+     "description": "e.g. 12 条 / 3 张.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "experience": {
+     "type": "object",
+     "required": [
+      "slug",
+      "name"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "slug": {
+       "$ref": "#/$defs/PhoneSlug"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 40
+      }
+     }
+    },
+    "created_at": {
+     "$ref": "#/$defs/Ms"
+    },
+    "snippet": {
+     "description": "Matching text around the search words; only when the request had q.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  },
+  "ExperienceDetail": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "slug",
+    "name",
+    "mode",
+    "state",
+    "developer",
+    "description",
+    "reminders",
+    "outputs",
+    "permissions"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "slug": {
+     "$ref": "#/$defs/PhoneSlug"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "mode": {
+     "enum": [
+      "realtime",
+      "guardian"
+     ]
+    },
+    "state": {
+     "enum": [
+      "installed",
+      "enabled",
+      "running"
+     ]
+    },
+    "status_line": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "maxItems": 3
+    },
+    "developer": {
+     "$ref": "#/$defs/Developer"
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "wakes_when": {
+     "description": "Guardian: one line per wake_on subscription, in plain words.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "maxItems": 8
+    },
+    "reminders": {
+     "description": "提醒策略, from the Experience's notification policy.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "maxItems": 8
+    },
+    "when_no_display": {
+     "description": "What this Experience's display outputs become on glasses without a screen. options: what the developer allows (hold is always possible); choice: what the user picked, absent until asked. Present only when the developer declared something besides hold.",
+     "type": "object",
+     "required": [
+      "options"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "options": {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 3,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "voice",
+         "phone_notification",
+         "hold"
+        ]
+       }
+      },
+      "choice": {
+       "enum": [
+        "voice",
+        "phone_notification",
+        "hold"
+       ]
+      }
+     }
+    },
+    "outputs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OutputSummary"
+     },
+     "maxItems": 20
+    },
+    "permissions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PermissionRow"
+     },
+     "maxItems": 12
+    },
+    "shares_with_developer": {
+     "description": "True when materials are sent to the developer's server.",
+     "type": "boolean"
+    }
+   }
+  },
+  "MarketCard": {
+   "type": "object",
+   "required": [
+    "product_id",
+    "slug",
+    "name",
+    "summary",
+    "mode",
+    "developer",
+    "installed",
+    "device_fit"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "product_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "slug": {
+     "$ref": "#/$defs/PhoneSlug"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "summary": {
+     "type": "string",
+     "maxLength": 100
+    },
+    "icon_url": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "mode": {
+     "enum": [
+      "realtime",
+      "guardian"
+     ]
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 12
+     },
+     "maxItems": 3
+    },
+    "developer": {
+     "$ref": "#/$defs/Developer"
+    },
+    "installed": {
+     "type": "boolean"
+    },
+    "device_fit": {
+     "description": "missing_capability: the connected glasses lack something it needs (e.g. a camera); it can still be installed.",
+     "enum": [
+      "ok",
+      "missing_capability",
+      "no_glasses"
+     ]
+    },
+    "missing": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "camera",
+       "microphone",
+       "speaker",
+       "display",
+       "imu"
+      ]
+     },
+     "maxItems": 5
+    }
+   },
+   "if": {
+    "properties": {
+     "device_fit": {
+      "const": "missing_capability"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "missing"
+    ]
+   },
+   "else": {
+    "not": {
+     "required": [
+      "missing"
+     ]
+    }
+   }
+  },
+  "MarketPage": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "category": {
+     "type": "string",
+     "maxLength": 12
+    },
+    "query": {
+     "type": "string",
+     "maxLength": 80
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/MarketCard"
+     },
+     "maxItems": 100
+    },
+    "next_cursor": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 256
+    },
+    "featured": {
+     "description": "这周想让你试试: the story shown at the top.",
+     "type": "object",
+     "required": [
+      "story_id",
+      "title"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "story_id": {
+       "type": "string",
+       "pattern": "^sty_[A-Za-z0-9]{3,40}$"
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "subtitle": {
+       "type": "string",
+       "maxLength": 60
+      },
+      "cover_url": {
+       "type": "string",
+       "maxLength": 2000
+      }
+     }
+    }
+   }
+  },
+  "DeveloperPage": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "developer",
+    "bio",
+    "experiences"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "developer": {
+     "$ref": "#/$defs/Developer"
+    },
+    "bio": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "verified": {
+     "type": "boolean"
+    },
+    "experiences": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/MarketCard"
+     },
+     "maxItems": 100
+    },
+    "tagline": {
+     "description": "One line of identity: 官方 / 也做眼镜 / 独立开发者.",
+     "type": "string",
+     "maxLength": 20
+    },
+    "apps": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {
+      "type": "object",
+      "required": [
+       "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "summary": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "icon_url": {
+        "type": "string",
+        "maxLength": 2000
+       }
+      }
+     }
+    }
+   }
+  },
+  "AssetsPage": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "items"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OutputSummary"
+     },
+     "maxItems": 100
+    },
+    "next_cursor": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 256
+    }
+   }
+  },
+  "ReaderView": {
+   "description": "One output plus the materials it cites, so the Reader can show the evidence behind each conclusion.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "output_id",
+    "experience",
+    "output",
+    "cited"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "output_id": {
+     "type": "string",
+     "pattern": "^out_[A-Za-z0-9]{6,40}$"
+    },
+    "experience": {
+     "type": "object",
+     "required": [
+      "slug",
+      "name"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "slug": {
+       "$ref": "#/$defs/PhoneSlug"
+      },
+      "name": {
+       "type": "string",
+       "maxLength": 40
+      }
+     }
+    },
+    "output": {
+     "$ref": "#/$defs/OutputOutput"
+    },
+    "cited": {
+     "description": "entry_id → entry, or null when the user deleted it (show 依据已删除).",
+     "type": "object",
+     "additionalProperties": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/Entry"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "EnableRequest": {
+   "description": "Guardian switch, or picking the one realtime Experience (enabling a realtime one disables the other).",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "enabled"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   }
+  },
+  "PermissionChange": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "state": {
+     "enum": [
+      "allowed",
+      "while_running",
+      "this_time",
+      "not_allowed"
+     ]
+    }
+   }
+  },
+  "ActionResult": {
+   "description": "needs_confirm: the phone must show the centered alert first, then retry with confirmed=true.",
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "ok"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": true
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "needs_confirm"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "needs_confirm": {
+       "type": "object",
+       "required": [
+        "title",
+        "message",
+        "action_label"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "title": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "message": {
+         "type": "string",
+         "maxLength": 120
+        },
+        "action_label": {
+         "type": "string",
+         "maxLength": 6
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "$ref": "#/$defs/CommonError"
+      }
+     }
+    }
+   ]
+  },
+  "PermissionUsage": {
+   "type": "object",
+   "required": [
+    "use_id",
+    "permission",
+    "activity_id",
+    "at"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "use_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "permission": {
+     "type": "string",
+     "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+    },
+    "activity_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "at": {
+     "$ref": "#/$defs/Ms"
+    }
+   }
+  },
+  "Consent": {
+   "description": "A remembered grant: sensory permission, action type or data share.",
+   "type": "object",
+   "required": [
+    "category",
+    "resource",
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "category": {
+     "enum": [
+      "permission",
+      "action_approval",
+      "data_share"
+     ]
+    },
+    "resource": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 256
+    },
+    "state": {
+     "enum": [
+      "allowed",
+      "while_running",
+      "this_time",
+      "not_allowed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "state": {
+        "const": "this_time"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "category": {
+        "const": "permission"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "ConsentChange": {
+   "description": "Change an action or data-share grant; sensory permissions use the permissions route. High-risk actions and never-granted resources cannot become allowed.",
+   "type": "object",
+   "required": [
+    "category",
+    "resource",
+    "state"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "category": {
+     "enum": [
+      "action_approval",
+      "data_share"
+     ]
+    },
+    "resource": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 256
+    },
+    "state": {
+     "enum": [
+      "allowed",
+      "while_running",
+      "not_allowed"
+     ]
+    }
+   }
+  },
+  "MarketDetail": {
+   "description": "Market 详情页: what the user sees before installing.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "card",
+    "description",
+    "reminders",
+    "outputs",
+    "permissions"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "card": {
+     "$ref": "#/$defs/MarketCard"
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "kept_installed_pct": {
+     "description": "装了之后没关掉的比例.",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "reminders": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "required": [
+       "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "title": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "detail": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     }
+    },
+    "outputs": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "required": [
+       "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "title": {
+        "type": "string",
+        "maxLength": 40
+       },
+       "detail": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     }
+    },
+    "permissions": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "required": [
+       "permission",
+       "purpose"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "permission": {
+        "type": "string",
+        "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 20
+       },
+       "purpose": {
+        "type": "string",
+        "maxLength": 60
+       }
+      }
+     }
+    }
+   }
+  },
+  "Story": {
+   "description": "Market 专题页.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "story_id",
+    "title",
+    "blocks"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "story_id": {
+     "type": "string",
+     "pattern": "^sty_[A-Za-z0-9]{3,40}$"
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "subtitle": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "cover_url": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "blocks": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 30,
+     "items": {
+      "oneOf": [
+       {
+        "type": "object",
+        "required": [
+         "type",
+         "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "type": {
+          "enum": [
+           "heading",
+           "paragraph"
+          ]
+         },
+         "text": {
+          "type": "string",
+          "maxLength": 600
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "type",
+         "card"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "type": {
+          "const": "experience"
+         },
+         "card": {
+          "$ref": "#/$defs/MarketCard"
+         },
+         "note": {
+          "type": "string",
+          "maxLength": 100
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "PrivacyPage": {
+   "description": "设置 · 隐私: per capability, who may use it and when they last did.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "capabilities"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "capabilities": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "type": "object",
+      "required": [
+       "permission",
+       "name",
+       "users"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "permission": {
+        "type": "string",
+        "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 20
+       },
+       "last_used_at": {
+        "$ref": "#/$defs/Ms"
+       },
+       "users": {
+        "type": "array",
+        "maxItems": 32,
+        "items": {
+         "type": "object",
+         "required": [
+          "name",
+          "kind",
+          "state"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "slug": {
+           "$ref": "#/$defs/PhoneSlug"
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "kind": {
+           "enum": [
+            "experience",
+            "app"
+           ]
+          },
+          "state": {
+           "enum": [
+            "allowed",
+            "while_running",
+            "this_time",
+            "not_allowed"
+           ]
+          },
+          "last_used_at": {
+           "$ref": "#/$defs/Ms"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "SubscriptionId": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+  },
+  "SubscriptionControlError": {
+   "$ref": "#/$defs/CommonError"
+  },
+  "SubscriptionStatus": {
+   "type": "object",
+   "required": [
+    "subscription_id",
+    "origin",
+    "written_by",
+    "kind",
+    "state",
+    "created_at"
+   ],
+   "properties": {
+    "subscription_id": {
+     "$ref": "#/$defs/SubscriptionId"
+    },
+    "origin": {
+     "description": "manifest: declared in the Experience package, armed while the Experience is enabled, wakes it. runtime: created by sub() while running, ends when the Experience stops.",
+     "enum": [
+      "manifest",
+      "runtime"
+     ]
+    },
+    "written_by": {
+     "description": "developer: the developer's code or manifest. prompt: translated from the prompt. agent: created by the AIOS agent while running.",
+     "enum": [
+      "developer",
+      "prompt",
+      "agent"
+     ]
+    },
+    "kind": {
+     "enum": [
+      "signal",
+      "semantic"
+     ]
+    },
+    "state": {
+     "enum": [
+      "active",
+      "paused",
+      "suspended"
+     ]
+    },
+    "paused_until": {
+     "description": "Epoch ms; absent means paused until resume().",
+     "type": "integer",
+     "minimum": 0
+    },
+    "suspended_reason": {
+     "enum": [
+      "permission_revoked",
+      "device_disconnected",
+      "experience_disabled",
+      "low_power",
+      "sensor_busy"
+     ]
+    },
+    "created_at": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "state": {
+        "const": "suspended"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "suspended_reason"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "suspended_reason"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "state": {
+        "const": "paused"
+       }
+      }
+     },
+     "else": {
+      "not": {
+       "required": [
+        "paused_until"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "Result": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "ok"
+     ],
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "subscription": {
+       "$ref": "#/$defs/SubscriptionStatus"
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "$ref": "#/$defs/SubscriptionControlError"
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "PauseRequest": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "subscription_id"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "subscription_id": {
+     "$ref": "#/$defs/SubscriptionId"
+    },
+    "for_ms": {
+     "description": "Resume automatically after this long. Omit to pause until resume().",
+     "type": "integer",
+     "minimum": 1000,
+     "maximum": 86400000
+    }
+   },
+   "additionalProperties": false
+  },
+  "IdRequest": {
+   "description": "resume() and unsubscribe().",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "subscription_id"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "subscription_id": {
+     "$ref": "#/$defs/SubscriptionId"
+    }
+   },
+   "additionalProperties": false
+  },
+  "StateChanged": {
+   "description": "Sent to the Experience when a subscription changes state for any reason.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "subscription_id",
+    "from",
+    "to",
+    "at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "subscription_id": {
+     "$ref": "#/$defs/SubscriptionId"
+    },
+    "from": {
+     "enum": [
+      "active",
+      "paused",
+      "suspended"
+     ]
+    },
+    "to": {
+     "enum": [
+      "active",
+      "paused",
+      "suspended",
+      "removed"
+     ]
+    },
+    "reason": {
+     "enum": [
+      "developer",
+      "pause_expired",
+      "permission_revoked",
+      "permission_granted",
+      "device_disconnected",
+      "device_connected",
+      "experience_disabled",
+      "experience_stopped",
+      "low_power",
+      "sensor_busy",
+      "sensor_free"
+     ]
+    },
+    "at": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "EvidenceRequest": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "token"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "token": {
+     "type": "string",
+     "minLength": 16,
+     "maxLength": 256
+    }
+   },
+   "additionalProperties": false
+  },
+  "Evidence": {
+   "type": "object",
+   "required": [
+    "schema_version",
+    "event_id",
+    "kind",
+    "captured_at"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "event_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    },
+    "kind": {
+     "enum": [
+      "image_crop",
+      "image_frame",
+      "transcript"
+     ]
+    },
+    "captured_at": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "mime": {
+     "const": "image/jpeg"
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1280
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1280
+    },
+    "data_base64": {
+     "type": "string",
+     "contentEncoding": "base64",
+     "minLength": 1
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000
+    }
+   },
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "transcript"
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "text"
+    ],
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "data_base64"
+       ]
+      },
+      {
+       "required": [
+        "mime"
+       ]
+      }
+     ]
+    }
+   },
+   "else": {
+    "required": [
+     "mime",
+     "width",
+     "height",
+     "data_base64"
+    ],
+    "not": {
+     "required": [
+      "text"
+     ]
+    }
+   }
+  },
+  "EvidenceResult": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "evidence"
+     ],
+     "properties": {
+      "ok": {
+       "const": true
+      },
+      "evidence": {
+       "$ref": "#/$defs/Evidence"
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "ok",
+      "error"
+     ],
+     "properties": {
+      "ok": {
+       "const": false
+      },
+      "error": {
+       "$ref": "#/$defs/SubscriptionControlError"
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "WakeDeclaration": {
+   "description": "Fragment of the Experience package. Only guardian Experiences may declare it; lifecycle.start becomes \"subscription\".",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "wake_on"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "wake_on": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/WakeEntry"
+     },
+     "minItems": 1,
+     "maxItems": 8
+    }
+   },
+   "additionalProperties": false
+  },
+  "WakeContext": {
+   "description": "What a guardian Experience receives when it is started by a manifest subscription or by an answer in the inbox.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "start_reason"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "start_reason": {
+     "enum": [
+      "subscription",
+      "inbox_answer"
+     ]
+    },
+    "event": {
+     "$ref": "#/$defs/SubscriptionEvent"
+    },
+    "answer": {
+     "$ref": "#/$defs/Answer"
+    }
+   },
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "start_reason": {
+        "const": "subscription"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "event"
+      ],
+      "not": {
+       "required": [
+        "answer"
+       ]
+      }
+     },
+     "else": {
+      "required": [
+       "answer"
+      ],
+      "not": {
+       "required": [
+        "event"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "WakeEntry": {
+   "type": "object",
+   "required": [
+    "written_by",
+    "subscription"
+   ],
+   "properties": {
+    "written_by": {
+     "description": "developer: written by hand. prompt: translated from the Experience prompt at publish time and confirmed by the developer.",
+     "enum": [
+      "developer",
+      "prompt"
+     ]
+    },
+    "subscription": {
+     "$ref": "#/$defs/Subscription"
+    },
+    "label": {
+     "description": "The condition in a few words for the phone, e.g. 进店时 / 看到外语时. Shown in 守候中 while the Experience waits; the subscription itself stays the precise condition.",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12
+    }
+   },
+   "additionalProperties": false
+  },
+  "PromptTranslation": {
+   "description": "Returned at publish time: the subscriptions read out of the prompt, for the developer to confirm or edit.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "entries",
+    "permissions"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "entries": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "object",
+      "required": [
+       "subscription",
+       "rationale"
+      ],
+      "properties": {
+       "subscription": {
+        "$ref": "#/$defs/Subscription"
+       },
+       "rationale": {
+        "description": "Which part of the prompt this comes from, in one sentence.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "permissions": {
+     "description": "Permissions these subscriptions need; shown to the user at install.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^aios\\.permission\\.[a-z][a-z0-9_.-]*$"
+     },
+     "maxItems": 12
+    },
+    "unresolved": {
+     "description": "Parts of the prompt that could not be turned into a subscription.",
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "maxItems": 8
+    },
+    "translated_by": {
+     "description": "Who produced these entries. model: the language model read the prompt. rules: the built-in keyword rules did, because the model was off, failed, or returned nothing.",
+     "enum": [
+      "model",
+      "rules"
+     ]
+    },
+    "fallback_reason": {
+     "description": "Set when translated_by is rules: why the model result was not used.",
+     "enum": [
+      "model_disabled",
+      "model_error",
+      "model_empty"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "ExperienceDeclaration": {
+   "description": "The Experience part of a package. For a mini-app it is the optional `experience` block in aios.json; for a prompt-type Experience it lives in the package next to the prompt. Everything here is shown to the user at install.",
+   "type": "object",
+   "required": [
+    "schema_version",
+    "mode"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "schema_version": {
+     "const": "v1alpha"
+    },
+    "mode": {
+     "enum": [
+      "realtime",
+      "guardian"
+     ]
+    },
+    "wake_on": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/WakeEntry"
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "export": {
+     "$ref": "#/$defs/ExportDeclaration"
+    },
+    "templates": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/ReportTemplate"
+     },
+     "maxItems": 8
+    }
+   },
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "realtime"
+     }
+    }
+   },
+   "then": {
+    "not": {
+     "required": [
+      "wake_on"
+     ]
+    }
+   }
+  }
+ }
+}

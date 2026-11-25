@@ -1,0 +1,27 @@
+{
+ "schema_version": "v1alpha",
+ "wake_on": [
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "same",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在做饭"
+    }
+   }
+  },
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "same",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在洗碗"
+    }
+   }
+  }
+ ]
+}

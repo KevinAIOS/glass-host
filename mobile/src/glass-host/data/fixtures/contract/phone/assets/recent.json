@@ -1,0 +1,50 @@
+{
+ "schema_version": "v1alpha",
+ "items": [
+  {
+   "output_id": "out_rev0001",
+   "format": "report",
+   "title": "设计评审纪要",
+   "summary": "刚刚",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_tml0001",
+   "format": "timeline",
+   "title": "这场会议",
+   "summary": "12 条",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_gal0001",
+   "format": "gallery",
+   "title": "会中抓拍",
+   "summary": "3 张",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_lst0001",
+   "format": "list",
+   "title": "待办",
+   "summary": "5 条",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  }
+ ],
+ "next_cursor": "c_2"
+}

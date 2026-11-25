@@ -1,0 +1,1 @@
+{"schema_version": "v1alpha", "subscription_id": "picked-up-shampoo", "from": "active", "to": "suspended", "reason": "device_disconnected", "at": 1790000300000}

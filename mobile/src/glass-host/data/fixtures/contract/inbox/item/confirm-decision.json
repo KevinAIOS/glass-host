@@ -1,0 +1,14 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_dec001",
+ "experience": "meeting-notes",
+ "kind": "confirm",
+ "question": "要把「周四之前把 IA 冻掉，之后只改视觉」记成一个决定吗？",
+ "written_by": "agent",
+ "created_at": 1790000000000,
+ "state": "pending",
+ "confirm": {
+  "primary_label": "记下来",
+  "secondary_label": "不是决定"
+ }
+}

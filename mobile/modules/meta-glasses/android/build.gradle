@@ -1,0 +1,54 @@
+apply plugin: 'com.android.library'
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+def metaApplicationId = System.getenv('AIOS_META_APPLICATION_ID')?.trim()
+def metaClientToken = System.getenv('AIOS_META_CLIENT_TOKEN')?.trim()
+def buildingRelease = gradle.startParameter.taskNames.any { it.toLowerCase(java.util.Locale.ROOT).contains('release') }
+if (buildingRelease && (!metaApplicationId || !metaClientToken)) {
+  throw new GradleException('Release builds require AIOS_META_APPLICATION_ID and AIOS_META_CLIENT_TOKEN from Meta Wearables Developer Center')
+}
+android {
+  namespace 'local.aios.glass.meta'
+  compileSdk 36
+  defaultConfig {
+    minSdk 29
+    testInstrumentationRunner 'local.aios.glass.meta.MediaTransportInstrumentation'
+    resValue 'string', 'aios_meta_application_id', metaApplicationId ?: '0'
+    resValue 'string', 'aios_meta_client_token', metaClientToken ?: '0'
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  kotlinOptions { jvmTarget = '17' }
+}
+def aiosRoot = new File(projectDir, '../../../..')
+logger.lifecycle(providers.exec { commandLine 'python3', new File(aiosRoot, 'aios/prepare-media-transport.py').absolutePath }.standardOutput.asText.get().trim())
+rootProject.allprojects {
+ configurations.configureEach {
+   resolutionStrategy.dependencySubstitution {
+     substitute module('video.api:rtmpdroid:1.2.1') using module('local.aios.vendor:rtmpdroid:1.2.1-aios1')
+   }
+ }
+ repositories {
+  exclusiveContent {
+    forRepository { maven { url = uri(new File(aiosRoot, 'aios/.work/meta-host-sdk/maven')) } }
+    filter { includeGroup('local.aios.vendor') }
+  }
+  def mirror = System.getenv("AIOS_GLASS_GOOGLE_MAVEN_MIRROR")
+  if (mirror) maven { url = uri(mirror) }
+  mavenCentral()
+} }
+dependencies {
+  implementation project(':aios-media-transport')
+  implementation 'io.github.thibaultbee:srtdroid:1.7.0'
+  implementation 'video.api:rtmpdroid:1.2.1'
+  implementation 'io.github.webrtc-sdk:android:137.7151.05'
+  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+  implementation 'com.meta.wearable:mwdat-core:1.0.0'
+  implementation 'com.meta.wearable:mwdat-camera:1.0.0'
+  implementation 'androidx.activity:activity-ktx:1.10.1'
+  implementation 'androidx.exifinterface:exifinterface:1.3.7'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2'
+}

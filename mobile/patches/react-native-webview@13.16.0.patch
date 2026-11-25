@@ -1,0 +1,235 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/AiosWebProfile.java b/android/src/main/java/com/reactnativecommunity/webview/AiosWebProfile.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ef137115f112bd36f4591fd30e28271ea4d26e94
+--- /dev/null
++++ b/android/src/main/java/com/reactnativecommunity/webview/AiosWebProfile.java
+@@ -0,0 +1,50 @@
++package com.reactnativecommunity.webview;
++
++import android.webkit.WebView;
++import androidx.webkit.ProfileStore;
++import androidx.webkit.WebViewCompat;
++import androidx.webkit.WebViewFeature;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++
++/** AIOS only: independent cookies, DOM storage, IndexedDB and caches per installed app. */
++public final class AiosWebProfile {
++    private static volatile String accountKey;
++    public static void setAccount(String account) {
++        if (account == null || account.trim().isEmpty() || account.length() > 160) throw new IllegalArgumentException("INVALID_ACCOUNT");
++        try {
++            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(account.getBytes(StandardCharsets.UTF_8));
++            StringBuilder key = new StringBuilder(32);
++            for (int i = 0; i < 16; i++) key.append(String.format("%02x", bytes[i] & 0xff));
++            accountKey = key.toString();
++        } catch (Exception error) { throw new IllegalStateException("ACCOUNT_SCOPE_UNAVAILABLE", error); }
++    }
++    private static String name(String app) {
++        if (!app.matches("[A-Za-z0-9_.-]{1,160}")) throw new IllegalArgumentException("INVALID_PACKAGE");
++        return "aios-miniapp-" + (accountKey == null ? "" : accountKey + "-") + app;
++    }
++    public static boolean supported() { return WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE); }
++    public static void attach(WebView view, String app) {
++        if (!supported()) throw new IllegalStateException("WEBVIEW_UPDATE_REQUIRED");
++        WebViewCompat.setProfile(view, name(app));
++    }
++    public static void clear(android.content.Context context, String app) {
++        if (!supported()) return;
++        ProfileStore store = ProfileStore.getInstance();
++        String profile = name(app);
++        if (!store.getAllProfileNames().contains(profile)) return;
++        // Chromium cannot delete a loaded profile even after its views are destroyed.
++        // Clear its data through the profile-scoped APIs, retaining only the profile identity.
++        androidx.webkit.Profile data = store.getOrCreateProfile(profile);
++        data.getWebStorage().deleteAllData();
++        data.getGeolocationPermissions().clearAll();
++        data.getCookieManager().removeAllCookies(null);
++        data.getCookieManager().flush();
++        WebView cleanup = new WebView(context);
++        WebViewCompat.setProfile(cleanup, profile);
++        cleanup.clearCache(true);
++        cleanup.clearHistory();
++        cleanup.clearFormData();
++        cleanup.destroy();
++    }
++}
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+index 80c68034b193a47bedb56ca527352de9548e8ac6..449ce7deb5cd39012420c63ce7334152f388160f 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+@@ -18,6 +18,7 @@ import android.webkit.WebViewClient;
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.webkit.JavaScriptReplyProxy;
++import androidx.webkit.ScriptHandler;
+ import androidx.webkit.WebMessageCompat;
+ import androidx.webkit.WebViewCompat;
+ import androidx.webkit.WebViewFeature;
+@@ -53,6 +54,16 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+     String injectedJS;
+     protected @Nullable
+     String injectedJSBeforeContentLoaded;
++    /**
++     * Handle to the document-start script registered via
++     * WebViewCompat.addDocumentStartJavaScript (MentraOS patch). When this is
++     * non-null the before-content JS is injected deterministically at document
++     * start by WebKit/Chromium — the same guarantee iOS gets from
++     * WKUserScriptInjectionTimeAtDocumentStart — so callInjectedJavaScriptBeforeContentLoaded()
++     * (driven by the racy onPageStarted callback) must NOT re-run it.
++     */
++    protected @Nullable
++    ScriptHandler injectedJSBeforeContentLoadedScriptHandler = null;
+     protected static final String JAVASCRIPT_INTERFACE = "ReactNativeWebView";
+     protected @Nullable
+     RNCWebViewBridge fallbackBridge;
+@@ -109,12 +120,43 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+ 
+     @Override
+     public void onHostResume() {
+-        // do nothing
++        // MentraOS patch: explicit resume keeps the WebView's JS scheduler
++        // running across host lifecycle transitions.
++        onResume();
++        resumeTimers();
+     }
+ 
+     @Override
+     public void onHostPause() {
+-        // do nothing
++        // MentraOS patch: do NOT propagate the host pause to the WebView.
++        // Local miniapps must keep rendering and emitting display updates
++        // even when the host activity is hidden (lock screen, recents),
++        // because the glasses are still attached and the foreground
++        // service is still running.
++        onResume();
++        resumeTimers();
++    }
++
++    @Override
++    protected void onWindowVisibilityChanged(int visibility) {
++        // MentraOS patch: lie to Chromium about window visibility. The WebView's
++        // internal JS scheduler pauses when its window goes INVISIBLE/GONE.
++        super.onWindowVisibilityChanged(View.VISIBLE);
++        onResume();
++        resumeTimers();
++    }
++
++    @Override
++    public void dispatchWindowVisibilityChanged(int visibility) {
++        // MentraOS patch: belt-and-suspenders. The activity calls this when it
++        // transitions to STOPPED; force VISIBLE before super.
++        super.dispatchWindowVisibilityChanged(View.VISIBLE);
++    }
++
++    @Override
++    protected void onVisibilityChanged(View changedView, int visibility) {
++        // MentraOS patch: same logic for view-visibility (parent View hidden).
++        super.onVisibilityChanged(changedView, View.VISIBLE);
+     }
+ 
+     @Override
+@@ -309,6 +351,18 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+     }
+ 
+     public void callInjectedJavaScriptBeforeContentLoaded() {
++        // MentraOS patch: when the document-start script is registered, WebKit
++        // injects the before-content JS deterministically at document start, so
++        // re-running it here (from the racy onPageStarted callback) would
++        // double-inject. Skip the legacy path in that case. We still need to
++        // (re-)inject the ReactNativeWebView object because the document-start
++        // script does not cover it.
++        if (injectedJSBeforeContentLoadedScriptHandler != null) {
++            if (getSettings().getJavaScriptEnabled()) {
++                injectJavascriptObject();
++            }
++            return;
++        }
+         if (getSettings().getJavaScriptEnabled() &&
+                 injectedJSBeforeContentLoaded != null &&
+                 !TextUtils.isEmpty(injectedJSBeforeContentLoaded)) {
+@@ -317,6 +371,55 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+         }
+     }
+ 
++    /**
++     * MentraOS patch: register `injectedJSBeforeContentLoaded` as a
++     * document-start script via WebViewCompat, so it runs BEFORE any of the
++     * page's own scripts — deterministically, on every navigation. This closes
++     * the Android-only injection race where the page bundle could execute
++     * before the script injected from onPageStarted landed (the root cause of
++     * the miniapp white-screen). iOS already has this guarantee via
++     * WKUserScriptInjectionTimeAtDocumentStart.
++     *
++     * Falls back to the legacy onPageStarted path (leaving the handler null)
++     * when the device's WebView doesn't support DOCUMENT_START_SCRIPT.
++     */
++    public void setInjectedJavaScriptBeforeContentLoaded(@Nullable String value) {
++        this.injectedJSBeforeContentLoaded = value;
++
++        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
++            // Unsupported WebView — keep the legacy onPageStarted injection.
++            return;
++        }
++
++        // Remove any previously-registered handler so a prop update replaces
++        // rather than stacks scripts.
++        if (injectedJSBeforeContentLoadedScriptHandler != null) {
++            try {
++                injectedJSBeforeContentLoadedScriptHandler.remove();
++            } catch (Exception e) {
++                FLog.w("RNCWebView", "failed to remove document-start script", e);
++            }
++            injectedJSBeforeContentLoadedScriptHandler = null;
++        }
++
++        if (value == null || TextUtils.isEmpty(value)) {
++            return;
++        }
++
++        try {
++            injectedJSBeforeContentLoadedScriptHandler = WebViewCompat.addDocumentStartJavaScript(
++                this,
++                "(function() {\n" + value + ";\n})();",
++                Set.of("*")
++            );
++        } catch (Exception e) {
++            // If registration fails for any reason, fall back to the legacy
++            // path (handler stays null, so callInjectedJavaScriptBeforeContentLoaded runs it).
++            FLog.w("RNCWebView", "addDocumentStartJavaScript failed; falling back to onPageStarted injection", e);
++            injectedJSBeforeContentLoadedScriptHandler = null;
++        }
++    }
++
+     protected String injectedJavaScriptObject = null;
+ 
+     public void setInjectedJavaScriptObject(String obj) {
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+index f83033b3597a425da159555233bacce250ccfce0..099a9e74ee633461b365459b60ed66505fab9997 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+@@ -399,6 +399,11 @@ class RNCWebViewManagerImpl(private val newArch: Boolean = false) {
+             }
+             if (source.hasKey("uri")) {
+                 val url = source.getString("uri")
++                // AIOS supplies this identity from its verified package record, never from page JS.
++                if (view.context.applicationContext.packageName == "local.aios.glass" && url != null && view.url == null) {
++                    val app = android.net.Uri.parse(url).getQueryParameter("aiosApp")
++                    if (app != null) AiosWebProfile.attach(view, app)
++                }
+                 val previousUrl = view.url
+                 if (previousUrl != null && previousUrl == url) {
+                     return
+@@ -494,7 +499,11 @@ class RNCWebViewManagerImpl(private val newArch: Boolean = false) {
+ 
+     fun setInjectedJavaScriptBeforeContentLoaded(viewWrapper: RNCWebViewWrapper, value: String?) {
+         val view = viewWrapper.webView
+-        view.injectedJSBeforeContentLoaded = value
++        // MentraOS patch: route through the view setter so the script is
++        // registered as a WebViewCompat document-start script (deterministic
++        // pre-content injection) rather than only stashing the field for the
++        // racy onPageStarted path.
++        view.setInjectedJavaScriptBeforeContentLoaded(value)
+     }
+ 
+     fun setInjectedJavaScriptForMainFrameOnly(viewWrapper: RNCWebViewWrapper, value: Boolean) {

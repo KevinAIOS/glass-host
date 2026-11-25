@@ -1,0 +1,45 @@
+diff --git a/quickjs/native/jni/quickjs_jni.c b/quickjs/native/jni/quickjs_jni.c
+index fb9f5ef..390ff35 100644
+--- a/quickjs/native/jni/quickjs_jni.c
++++ b/quickjs/native/jni/quickjs_jni.c
+@@ -13,6 +13,11 @@
+ #include "quickjs_version.h"
+ #include "promise_rejection_handler.h"
+ 
++// AIOS: these JNI caches are shared by every live QuickJS instance.
++// Serialize creation/final release; closing one app must retain peer bindings.
++static pthread_mutex_t globals_lifecycle_mutex = PTHREAD_MUTEX_INITIALIZER;
++static size_t live_globals = 0;
++
+ JSRuntime *runtime_from_ptr(JNIEnv *env, jlong ptr) {
+     if (ptr == 0) {
+         jni_throw_qjs_exception(env, "JS runtime is destroyed.");
+@@ -57,7 +62,10 @@ JNIEXPORT jlong JNICALL Java_com_dokar_quickjs_QuickJs_initGlobals(JNIEnv *env,
+ 
+     pthread_mutex_init(&globals->js_mutex, NULL);
+ 
+-    cache_java_vm(env);
++    pthread_mutex_lock(&globals_lifecycle_mutex);
++    if (live_globals == 0) cache_java_vm(env);
++    live_globals++;
++    pthread_mutex_unlock(&globals_lifecycle_mutex);
+ 
+     JSRuntime *runtime = runtime_from_ptr(env, runtime_ptr);
+     jobject global_host_ref = (*env)->NewGlobalRef(env, this);
+@@ -156,9 +164,13 @@ Java_com_dokar_quickjs_QuickJs_releaseGlobals(JNIEnv *env, jobject this, jlong c
+     // Destroy js mutex
+     pthread_mutex_destroy(&globals->js_mutex);
+ 
+-    // Clear Env, class, methodId, fieldId
+-    clear_java_vm_cache();
+-    clear_jni_refs_cache(env);
++    // Process-wide caches outlive any one application's context.
++    pthread_mutex_lock(&globals_lifecycle_mutex);
++    if (--live_globals == 0) {
++        clear_java_vm_cache();
++        clear_jni_refs_cache(env);
++    }
++    pthread_mutex_unlock(&globals_lifecycle_mutex);
+ 
+     // Free the globals struct
+     free(globals);

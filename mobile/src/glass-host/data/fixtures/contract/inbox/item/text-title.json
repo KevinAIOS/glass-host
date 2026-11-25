@@ -1,0 +1,14 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_ttl001",
+ "experience": "gesture-frame",
+ "kind": "text",
+ "question": "这 3 张照片叫什么好？",
+ "written_by": "developer",
+ "created_at": 1790000000000,
+ "state": "pending",
+ "text": {
+  "placeholder": "写点什么…",
+  "max_length": 40
+ }
+}

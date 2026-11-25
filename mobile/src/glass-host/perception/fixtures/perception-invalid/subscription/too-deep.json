@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "id": "bad", "when": {"kind": "signal", "expr":
+ {"not": {"not": {"not": {"not": {"signal": "phone.in_call", "op": "is", "value": true}}}}}}}

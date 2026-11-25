@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "event_id": "evt_y", "subscription_id": "picked-up-shampoo", "kind": "semantic",
+ "occurred_at": 1, "delivered_at": 2, "description": "拿起洗发水"}

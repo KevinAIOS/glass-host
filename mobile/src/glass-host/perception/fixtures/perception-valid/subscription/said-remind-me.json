@@ -1,0 +1,3 @@
+{"schema_version": "v1alpha", "id": "said-remind-me",
+ "when": {"kind": "signal", "expr": {"signal": "audio.keyword", "op": "is", "value": true,
+   "params": {"words": ["提醒我", "记一下"]}}}}

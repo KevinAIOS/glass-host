@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "stream_id": "str_audio_1", "seq": 7, "captured_at": 1790000000040,
+ "source": "audio", "mime": "audio/pcm", "samples": 640, "data_base64": "AAABAAIAAwAEAAUA"}

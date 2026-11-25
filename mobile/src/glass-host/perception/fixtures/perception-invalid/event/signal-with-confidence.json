@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "event_id": "evt_x", "subscription_id": "enter-supermarket", "kind": "signal",
+ "occurred_at": 1, "delivered_at": 2, "confidence": 0.9}

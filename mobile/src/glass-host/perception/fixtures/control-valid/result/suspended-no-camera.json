@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "subscription": {
+  "subscription_id": "picked-up-shampoo",
+  "origin": "runtime",
+  "written_by": "developer",
+  "kind": "semantic",
+  "state": "suspended",
+  "suspended_reason": "device_disconnected",
+  "created_at": 1790000000000
+ }
+}

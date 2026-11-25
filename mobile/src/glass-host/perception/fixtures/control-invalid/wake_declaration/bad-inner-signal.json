@@ -1,0 +1,20 @@
+{
+ "schema_version": "v1alpha",
+ "wake_on": [
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "a",
+    "when": {
+     "kind": "signal",
+     "expr": {
+      "signal": "head.dwell_time",
+      "op": "gt",
+      "value": 3
+     }
+    }
+   }
+  }
+ ]
+}

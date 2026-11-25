@@ -1,0 +1,16 @@
+{
+  "//": "AIOS extract (phase C): Host build of the WHOLE package. Same as tsconfig.json, plus the one cloud-v2 leaf that ships in this tree (cloud-v2/packages/protocol/src/languages.ts, MentraOS upstream-identical), mapped exactly as mobile/tsconfig.json (M7) and mobile/metro.config.js do. rootDir is widened so tsc accepts that file; scripts/build-host.mjs moves the package output back to dist/. No typings are invented.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "rootDir": "../../..",
+    "outDir": "./.host-build",
+    "baseUrl": ".",
+    "paths": {
+      "@mentra/cloud-protocol/languages": ["../../../cloud-v2/packages/protocol/src/languages.ts"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", ".host-build", "src/**/*.test.ts"]
+}

@@ -1,0 +1,1 @@
+{"ok": false, "error": {"code": "aios.error.permission_denied", "message": "Location permission is not granted", "retryable": false, "missing_permissions": ["aios.permission.location"]}}

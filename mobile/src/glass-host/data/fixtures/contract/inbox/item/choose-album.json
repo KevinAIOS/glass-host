@@ -1,0 +1,31 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_alb001",
+ "experience": "gesture-frame",
+ "kind": "choose",
+ "question": "这 3 张放进哪个相册？",
+ "attachments": [
+  "ent_photo01",
+  "ent_photo02",
+  "ent_photo03"
+ ],
+ "written_by": "developer",
+ "created_at": 1789996400000,
+ "state": "pending",
+ "choose": {
+  "options": [
+   {
+    "id": "travel",
+    "label": "旅行"
+   },
+   {
+    "id": "work",
+    "label": "工作"
+   },
+   {
+    "id": "family",
+    "label": "家人"
+   }
+  ]
+ }
+}

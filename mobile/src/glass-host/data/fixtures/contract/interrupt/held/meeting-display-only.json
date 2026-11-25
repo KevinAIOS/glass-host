@@ -1,0 +1,10 @@
+{
+ "output_ref": "utt_000002",
+ "experience": "shopping-helper",
+ "text": "这瓶海飞丝京东便宜 12 元",
+ "channel": "display_and_voice",
+ "outcome": "display_only",
+ "reason": "user_rule",
+ "rule_id": "rul_meeting",
+ "at": 1790000000000
+}

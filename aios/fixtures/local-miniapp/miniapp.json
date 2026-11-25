@@ -1,0 +1,9 @@
+{
+  "packageName": "local.aios.platform.fixture",
+  "name": "AIOS 本地应用测试",
+  "version": "1.0.0",
+  "type": "background",
+  "entry": {"background": "background.js", "ui": "index.html"},
+  "permissions": [],
+  "hardwareRequirements": []
+}

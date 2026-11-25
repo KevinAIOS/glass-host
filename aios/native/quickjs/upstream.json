@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/dokar3/quickjs-kt.git",
+  "commit": "d2fefdc451678d09bbef5526c3b00f12e41cd5cf",
+  "version": "1.0.0-alpha13",
+  "classifier": "aios-multicontext",
+  "original_aar_sha256": "3484b8ce70e082c4e959cc91502ba858fefc603f071606bf915c7d15dcceea43",
+  "modification": "Reference-count shared JNI caches across live instances; retain original JVM classes and public API."
+}

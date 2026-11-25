@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "id": "picked-up-shampoo",
+ "when": {"kind": "semantic", "text": "用户在超市里拿起了一瓶海飞丝洗发水"}}

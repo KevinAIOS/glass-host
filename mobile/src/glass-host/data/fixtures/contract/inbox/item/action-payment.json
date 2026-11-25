@@ -1,0 +1,16 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_pay001",
+ "experience": "shopping-helper",
+ "kind": "action_approval",
+ "question": "用京东下单这瓶海飞丝？",
+ "detail": "¥46.9，付款方式：京东支付",
+ "written_by": "system",
+ "created_at": 1790000000000,
+ "state": "pending",
+ "action_approval": {
+  "action_type": "jd.order.pay",
+  "action_summary": "京东下单：海飞丝去屑洗发水 400ml，¥46.9",
+  "risk_level": "high"
+ }
+}

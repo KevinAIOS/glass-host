@@ -1,0 +1,14 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_prm001",
+ "experience": "social-assist",
+ "kind": "permission",
+ "question": "社交辅助想听见你现在的对话",
+ "detail": "用来在你想不起对方是谁的时候，悄悄提醒你。只在它工作的时候听，不录音。",
+ "written_by": "system",
+ "created_at": 1789992800000,
+ "state": "pending",
+ "permission": {
+  "permission": "aios.permission.microphone"
+ }
+}

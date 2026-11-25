@@ -1,0 +1,6 @@
+{
+ "schema_version": "v1alpha",
+ "output_ref": "utt_000001",
+ "action": "mute_today",
+ "at": 1790000005000
+}

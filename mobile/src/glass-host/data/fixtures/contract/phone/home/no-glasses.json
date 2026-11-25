@@ -1,0 +1,12 @@
+{
+ "schema_version": "v1alpha",
+ "device": {
+  "state": "none"
+ },
+ "needs_you": {
+  "count": 0,
+  "items": []
+ },
+ "happening": [],
+ "guarding": []
+}

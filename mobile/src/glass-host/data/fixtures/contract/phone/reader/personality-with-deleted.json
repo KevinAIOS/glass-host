@@ -1,0 +1,166 @@
+{
+ "schema_version": "v1alpha",
+ "output_id": "out_7Hc2Qa9Z",
+ "experience": {
+  "slug": "personality-weekly",
+  "name": "性格周报"
+ },
+ "output": {
+  "schema_version": "v1alpha",
+  "format": "report",
+  "title": "本周性格观察",
+  "summary": "外向性比上周高，会议上更愿意先开口",
+  "period": {
+   "from": 1790000000000,
+   "to": 1790600000000
+  },
+  "template_id": "personality-weekly",
+  "body": {
+   "sections": [
+    {
+     "heading": "总述",
+     "blocks": [
+      {
+       "type": "paragraph",
+       "text": "这一周你在新环境里更主动了：会上先提方案，午饭时主动认识新同事。",
+       "cites": [
+        "ent_evt001",
+        "ent_note01"
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "五个维度",
+     "blocks": [
+      {
+       "type": "metric",
+       "label": "外向性",
+       "value": 72,
+       "min": 0,
+       "max": 100,
+       "cites": [
+        "ent_evt001",
+        "ent_note01"
+       ]
+      },
+      {
+       "type": "metric",
+       "label": "开放性",
+       "value": 81,
+       "min": 0,
+       "max": 100,
+       "cites": [
+        "ent_evd001"
+       ]
+      },
+      {
+       "type": "metric",
+       "label": "尽责性",
+       "value": 64,
+       "min": 0,
+       "max": 100
+      },
+      {
+       "type": "metric",
+       "label": "宜人性",
+       "value": 70,
+       "min": 0,
+       "max": 100
+      },
+      {
+       "type": "metric",
+       "label": "情绪稳定性",
+       "value": 58,
+       "min": 0,
+       "max": 100
+      }
+     ]
+    },
+    {
+     "heading": "典型时刻",
+     "blocks": [
+      {
+       "type": "quote",
+       "text": "我觉得可以先在一个城市小范围试一下，数据好再推开",
+       "cites": [
+        "ent_evd001"
+       ]
+      },
+      {
+       "type": "image",
+       "entry_id": "ent_img001",
+       "caption": "一周的发言次数"
+      }
+     ]
+    },
+    {
+     "heading": "建议",
+     "blocks": [
+      {
+       "type": "bullets",
+       "items": [
+        {
+         "text": "下周可以试着在会上多问一个问题，而不只是给方案"
+        },
+        {
+         "text": "午饭社交效果很好，保持"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "cited": {
+  "ent_evt001": {
+   "schema_version": "v1alpha",
+   "entry_id": "ent_evt001",
+   "kind": "event",
+   "created_at": 1790200000900,
+   "written_by": "system",
+   "event": {
+    "schema_version": "v1alpha",
+    "event_id": "evt_01J9A1",
+    "subscription_id": "spoke-up-in-meeting",
+    "kind": "semantic",
+    "occurred_at": 1790200000000,
+    "delivered_at": 1790200000800,
+    "confidence": 0.82,
+    "description": "用户在会议上主动提出了一个新方案"
+   }
+  },
+  "ent_note01": null,
+  "ent_evd001": {
+   "schema_version": "v1alpha",
+   "entry_id": "ent_evd001",
+   "kind": "evidence",
+   "created_at": 1790200001000,
+   "written_by": "developer",
+   "tags": [
+    "会议"
+   ],
+   "evidence": {
+    "schema_version": "v1alpha",
+    "event_id": "evt_01J9A1",
+    "kind": "transcript",
+    "captured_at": 1790200000000,
+    "text": "我觉得可以先在一个城市小范围试一下，数据好再推开"
+   }
+  },
+  "ent_img001": {
+   "schema_version": "v1alpha",
+   "entry_id": "ent_img001",
+   "kind": "image",
+   "created_at": 1790500000000,
+   "written_by": "developer",
+   "image": {
+    "mime": "image/png",
+    "width": 600,
+    "height": 300,
+    "data_base64": "iVBORw0KGgo="
+   }
+  }
+ }
+}

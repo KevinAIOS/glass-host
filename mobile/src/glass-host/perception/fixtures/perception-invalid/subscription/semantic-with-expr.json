@@ -1,0 +1,1 @@
+{"schema_version": "v1alpha", "id": "bad", "when": {"kind": "semantic", "text": "在超市", "expr": {"signal": "place.category", "op": "eq", "value": "shopping"}}}

@@ -1,0 +1,53 @@
+{
+ "schema_version": "v1alpha",
+ "rules": [
+  {
+   "rule_id": "rul_meeting",
+   "name": "开会的时候",
+   "enabled": true,
+   "allow": "display_only",
+   "when": {
+    "signal": "calendar.in_meeting",
+    "op": "is",
+    "value": true
+   }
+  },
+  {
+   "rule_id": "rul_driving",
+   "name": "开车的时候",
+   "enabled": true,
+   "allow": "none",
+   "when": {
+    "signal": "motion.activity",
+    "op": "eq",
+    "value": "vehicle"
+   }
+  },
+  {
+   "rule_id": "rul_night",
+   "name": "夜里",
+   "enabled": true,
+   "allow": "allow_list_only",
+   "when": {
+    "signal": "time.local",
+    "op": "between",
+    "value": [
+     "22:00",
+     "07:00"
+    ]
+   }
+  }
+ ],
+ "allow_list": [
+  "medication-reminder"
+ ],
+ "block_list": [
+  {
+   "experience": "shopping-guard",
+   "until": 1790003600000
+  },
+  {
+   "experience": "street-ads"
+  }
+ ]
+}

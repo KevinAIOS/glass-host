@@ -1,0 +1,2 @@
+{"ok": true, "evidence": {"schema_version": "v1alpha", "event_id": "evt_01J8Z6R9M1", "kind": "image_crop", "captured_at": 1790000127000,
+ "mime": "image/jpeg", "width": 320, "height": 480, "data_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP8="}}

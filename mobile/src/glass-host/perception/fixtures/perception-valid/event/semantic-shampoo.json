@@ -1,0 +1,4 @@
+{"schema_version": "v1alpha", "event_id": "evt_01J8Z6R9M1", "subscription_id": "picked-up-shampoo",
+ "kind": "semantic", "occurred_at": 1790000127000, "delivered_at": 1790000127900,
+ "confidence": 0.86, "description": "用户右手拿着一瓶蓝色包装的海飞丝洗发水，停在洗护货架前",
+ "evidence": {"token": "evd_4f1c9a7e2b6d4c10", "expires_at": 1790000157900}}

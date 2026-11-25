@@ -1,0 +1,10 @@
+import {RuntimeClient, RuntimeClientError, RuntimeInputCandidateTransport, InputOverlapCoordinator, toFormalOutput, type RuntimeInputRunOptions, type RuntimeInputSubmission, type RuntimeSocket, type ActivityStart, type SocketFactory, type FormalOutput} from '@aios/runtime-client';
+const browserFactory: SocketFactory = ({url}) => new WebSocket(url);
+const client = new RuntimeClient({baseUrl: 'http://localhost:4316', socketFactory: browserFactory, fetch});
+const source: ActivityStart['source'] = {kind: 'glass_live', has_audio: true, has_video: false, monotonic_origin_ms: 0};
+const socket: RuntimeSocket = new WebSocket('ws://localhost:4316');
+const consume = (output: FormalOutput) => output.replayed ? '' : output.text;
+const runOptions: RuntimeInputRunOptions = {allowed_tool_ids: [], budget: {max_steps: 4}};
+const inputTransport = new RuntimeInputCandidateTransport({baseUrl: 'http://localhost:4316', token: async () => 'token', fetch, runOptions});
+const inputCoordinator = new InputOverlapCoordinator<RuntimeInputSubmission>({transport: inputTransport});
+void [client, source, socket, consume, toFormalOutput, RuntimeClientError, inputCoordinator];

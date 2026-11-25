@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "subscription": {
+  "subscription_id": "enter-supermarket",
+  "origin": "manifest",
+  "written_by": "developer",
+  "kind": "signal",
+  "state": "paused",
+  "paused_until": 1790000600000,
+  "created_at": 1789990000000
+ }
+}

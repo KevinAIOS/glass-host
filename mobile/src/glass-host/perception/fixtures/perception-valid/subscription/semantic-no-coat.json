@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "id": "cold-without-coat",
+ "when": {"kind": "semantic", "text": "天气很冷，但用户在室外没有穿外套"}}

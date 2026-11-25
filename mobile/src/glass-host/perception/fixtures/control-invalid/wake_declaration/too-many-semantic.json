@@ -1,0 +1,60 @@
+{
+ "schema_version": "v1alpha",
+ "wake_on": [
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "a",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在做饭"
+    }
+   }
+  },
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "b",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在洗碗"
+    }
+   }
+  },
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "c",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在看书"
+    }
+   }
+  },
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "d",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在跑步"
+    }
+   }
+  },
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "e",
+    "when": {
+     "kind": "semantic",
+     "text": "用户在开车"
+    }
+   }
+  }
+ ]
+}

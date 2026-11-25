@@ -1,0 +1,8 @@
+[
+ {
+  "use_id": "use_000123",
+  "permission": "aios.permission.microphone",
+  "activity_id": "act_meeting_01",
+  "at": 1789999880000
+ }
+]

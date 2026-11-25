@@ -1,0 +1,12 @@
+[
+ {
+  "category": "permission",
+  "resource": "aios.permission.microphone",
+  "state": "while_running"
+ },
+ {
+  "category": "action_approval",
+  "resource": "email.send",
+  "state": "allowed"
+ }
+]

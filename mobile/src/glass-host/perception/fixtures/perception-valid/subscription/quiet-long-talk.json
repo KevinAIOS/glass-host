@@ -1,0 +1,4 @@
+{"schema_version": "v1alpha", "id": "long-talk-in-meeting",
+ "when": {"kind": "signal", "expr": {"all": [
+   {"signal": "calendar.in_meeting", "op": "is", "value": true},
+   {"signal": "audio.user_speaking", "op": "is", "value": true, "for_ms": 120000}]}}}

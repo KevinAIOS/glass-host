@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["local.aios.glass.signals.PhoneSignalsModule"]
+  }
+}

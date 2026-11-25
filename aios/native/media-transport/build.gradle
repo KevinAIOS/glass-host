@@ -1,0 +1,32 @@
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+// Compile the preserved upstream StreamPackLite sources, including its FLV/TS
+// muxers and RTMP/SRT endpoints. Do not fork or strip their copyright headers.
+def upstream = new File(projectDir, '../../../asg_client/StreamPackLite')
+android {
+  namespace 'io.github.thibaultbee.streampack'
+  compileSdk 36
+  defaultConfig { minSdk 29 }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  kotlinOptions { jvmTarget = '17' }
+  sourceSets.main {
+    java.srcDirs = ['core', 'extensions/rtmp', 'extensions/srt'].collect { new File(upstream, "$it/src/main/java") }
+    // The Host receives wearable frames; upstream phone screen capture is not part of this module.
+    java.exclude "**/internal/sources/screen/**", "**/*ScreenRecorder*.kt"
+    res.srcDirs = [new File(upstream, 'core/src/main/res')]
+    manifest.srcFile 'AndroidManifest.xml'
+  }
+}
+dependencies {
+  implementation 'androidx.appcompat:appcompat:1.6.1'
+  implementation 'androidx.core:core-ktx:1.15.0'
+  implementation 'androidx.lifecycle:lifecycle-runtime:2.7.0'
+  implementation 'androidx.camera:camera-viewfinder:1.4.0-alpha06'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+  implementation 'video.api:rtmpdroid:1.2.1'
+  implementation 'io.github.thibaultbee:srtdroid:1.7.0'
+}
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+  exclude '**/internal/sources/screen/**', '**/*ScreenRecorder*.kt'
+}

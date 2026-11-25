@@ -1,0 +1,10 @@
+AIOS Glass source fork baseline
+
+Includes MentraOS, Copyright 2026 Mentra Labs, Inc.
+Source: https://github.com/Mentra-Community/MentraOS.git
+Commit: 5ae6d6bf777ef7343c4c7d16d6145404d619e2de
+The original LICENSE, copyright notices and file identities are retained.
+The aios/ directory contains AIOS build and provenance tooling additions.
+Bundled dependencies and submodules retain their own licenses and notices.
+Root Apache-2.0 metadata does not grant rights to upstream trademarks or
+establish redistribution rights for every binary, image, font or dependency.

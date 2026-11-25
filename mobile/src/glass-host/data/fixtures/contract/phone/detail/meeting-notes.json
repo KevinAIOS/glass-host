@@ -1,0 +1,102 @@
+{
+ "schema_version": "v1alpha",
+ "slug": "meeting-notes",
+ "name": "会议理解",
+ "mode": "realtime",
+ "state": "running",
+ "status_line": "正在转录这场会议 · 48 分钟",
+ "categories": [
+  "办公"
+ ],
+ "developer": {
+  "developer_id": "dev_aios",
+  "name": "AIOS"
+ },
+ "description": "会议开始后它开始听，帮你记下决定和待办；结束后写一份纪要。",
+ "reminders": [
+  "检测到专有名词时为你讲解",
+  "有人提到你名字时提醒你",
+  "超过 60 分钟时提醒你休息"
+ ],
+ "outputs": [
+  {
+   "output_id": "out_rev0001",
+   "format": "report",
+   "title": "设计评审纪要",
+   "summary": "刚刚",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_tml0001",
+   "format": "timeline",
+   "title": "这场会议",
+   "summary": "12 条",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_gal0001",
+   "format": "gallery",
+   "title": "会中抓拍",
+   "summary": "3 张",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  },
+  {
+   "output_id": "out_lst0001",
+   "format": "list",
+   "title": "待办",
+   "summary": "5 条",
+   "experience": {
+    "slug": "meeting-notes",
+    "name": "会议理解"
+   },
+   "created_at": 1790000000000
+  }
+ ],
+ "permissions": [
+  {
+   "permission": "aios.permission.microphone",
+   "name": "麦克风",
+   "purpose": "听见对话，才能记下决定",
+   "state": "while_running",
+   "in_use": true,
+   "last_used_at": 1789999880000
+  },
+  {
+   "permission": "aios.permission.calendar",
+   "name": "日历",
+   "purpose": "知道这是哪一场会",
+   "state": "allowed"
+  },
+  {
+   "permission": "aios.permission.speaker",
+   "name": "扬声器",
+   "purpose": "在眼镜上对你说话",
+   "state": "allowed"
+  },
+  {
+   "permission": "aios.permission.camera",
+   "name": "眼镜摄像头",
+   "purpose": "想认出白板上的字",
+   "state": "not_allowed"
+  },
+  {
+   "permission": "aios.permission.location",
+   "name": "位置",
+   "purpose": "—",
+   "state": "never_requested"
+  }
+ ],
+ "shares_with_developer": false
+}

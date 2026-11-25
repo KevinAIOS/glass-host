@@ -1,0 +1,12 @@
+{
+  "protocol": {
+    "source": "<private AIOS workspace>/experiments/reality-dsh-20261025/runtime/reality-system/realtime-node/protocol.mjs",
+    "sha256": "8927c0a0ecfe074706e74eebf31c81b31b3c41024325a41356e82d4bf70dcd0e",
+    "changed": false
+  },
+  "mobileclip": {
+    "source": "<private AIOS workspace>/experiments/reality-dsh-20261025/runtime/reality-system/realtime-node/mobileclip.mjs",
+    "sha256": "e3d72c7dbf5efe9310ae35f8f939c21a551a6ef015c386fbe600c6a5523647d2",
+    "changed": false
+  }
+}

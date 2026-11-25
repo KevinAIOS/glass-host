@@ -1,0 +1,23 @@
+{
+ "schema_version": "v1alpha",
+ "query": "航班",
+ "items": [
+  {
+   "product_id": "prd_flt01",
+   "slug": "flight-helper",
+   "name": "航班助手",
+   "summary": "登机口变了第一时间告诉你",
+   "mode": "realtime",
+   "categories": [
+    "出行"
+   ],
+   "developer": {
+    "developer_id": "dev_aios",
+    "name": "AIOS"
+   },
+   "installed": true,
+   "device_fit": "ok"
+  }
+ ],
+ "next_cursor": null
+}

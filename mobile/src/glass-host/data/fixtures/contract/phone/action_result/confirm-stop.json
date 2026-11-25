@@ -1,0 +1,8 @@
+{
+ "ok": false,
+ "needs_confirm": {
+  "title": "关掉会议理解？",
+  "message": "它正在记录这场会（48 分钟）。关掉就停下，已经记下的会留着。",
+  "action_label": "关掉"
+ }
+}

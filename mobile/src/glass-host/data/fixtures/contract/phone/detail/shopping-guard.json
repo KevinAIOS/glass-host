@@ -1,0 +1,44 @@
+{
+ "schema_version": "v1alpha",
+ "slug": "shopping-guard",
+ "name": "购物守护",
+ "mode": "guardian",
+ "state": "enabled",
+ "categories": [
+  "生活"
+ ],
+ "developer": {
+  "developer_id": "dev_wenzhou_lab",
+  "name": "Wenzhou Lab"
+ },
+ "description": "在超市里拿起商品犹豫时，帮你比价。",
+ "wakes_when": [
+  "进入超市",
+  "拿起商品犹豫时"
+ ],
+ "reminders": [
+  "找到更便宜的渠道时告诉你"
+ ],
+ "outputs": [],
+ "permissions": [
+  {
+   "permission": "aios.permission.location",
+   "name": "位置",
+   "purpose": "知道你进了超市",
+   "state": "allowed"
+  },
+  {
+   "permission": "aios.permission.camera",
+   "name": "眼镜摄像头",
+   "purpose": "看你拿起的是什么商品",
+   "state": "allowed"
+  },
+  {
+   "permission": "aios.permission.share_with_developer",
+   "name": "发给开发者",
+   "purpose": "把看过的商品发给开发者比价",
+   "state": "allowed"
+  }
+ ],
+ "shares_with_developer": true
+}

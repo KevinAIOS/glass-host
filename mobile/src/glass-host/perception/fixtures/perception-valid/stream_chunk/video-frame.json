@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "stream_id": "str_video_1", "seq": 42, "captured_at": 1790000000500, "dropped_before": 1,
+ "source": "video", "mime": "image/jpeg", "width": 960, "height": 540, "data_base64": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP8="}

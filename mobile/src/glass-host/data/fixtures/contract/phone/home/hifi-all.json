@@ -1,0 +1,74 @@
+{
+ "schema_version": "v1alpha",
+ "device": {
+  "state": "connected",
+  "name": "AIOS Glass G1",
+  "battery_pct": 82,
+  "remaining_minutes": 300,
+  "has_camera": true
+ },
+ "needs_you": {
+  "count": 2,
+  "items": [
+   {
+    "item_id": "ask_alb001",
+    "experience_name": "手势取景",
+    "question": "这 3 张放进哪个相册？",
+    "created_at": 1789996400000
+   },
+   {
+    "item_id": "ask_prm001",
+    "experience_name": "社交辅助",
+    "question": "社交辅助要听见当前对话",
+    "kind_label": "授权请求",
+    "created_at": 1789992800000
+   }
+  ]
+ },
+ "happening": [
+  {
+   "slug": "meeting-notes",
+   "name": "会议理解",
+   "mode": "realtime",
+   "started_at": 1789997120000,
+   "status_line": "正在转录这场会议 · 已记录 3 个决定"
+  }
+ ],
+ "guarding": [
+  {
+   "slug": "gesture-frame",
+   "name": "手势取景",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "用手在眼前框一下"
+  },
+  {
+   "slug": "live-translate",
+   "name": "实时翻译",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "看到外语时"
+  },
+  {
+   "slug": "social-assist",
+   "name": "社交辅助",
+   "mode": "guardian",
+   "state": "enabled",
+   "needs": "permission"
+  },
+  {
+   "slug": "life-journal",
+   "name": "Life Journal",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "每天夜里"
+  },
+  {
+   "slug": "shopping-guard",
+   "name": "购物守护",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "进超市时"
+  }
+ ]
+}

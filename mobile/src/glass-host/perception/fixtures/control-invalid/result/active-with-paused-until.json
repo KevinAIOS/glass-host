@@ -1,0 +1,12 @@
+{
+ "ok": true,
+ "subscription": {
+  "subscription_id": "x",
+  "origin": "runtime",
+  "written_by": "developer",
+  "kind": "signal",
+  "state": "active",
+  "paused_until": 5,
+  "created_at": 1
+ }
+}

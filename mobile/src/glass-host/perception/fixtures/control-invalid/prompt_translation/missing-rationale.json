@@ -1,0 +1,3 @@
+{"schema_version": "v1alpha", "entries": [
+  {"subscription": {"schema_version": "v1alpha", "id": "x", "when": {"kind": "semantic", "text": "用户在做饭"}}}],
+ "permissions": []}

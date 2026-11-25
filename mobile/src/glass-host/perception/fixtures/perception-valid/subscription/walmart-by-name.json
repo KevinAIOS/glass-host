@@ -1,0 +1,4 @@
+{"schema_version": "v1alpha", "id": "walmart",
+ "when": {"kind": "signal", "expr": {"all": [
+   {"signal": "place.category", "op": "eq", "value": "shopping"},
+   {"signal": "place.name", "op": "contains", "value": "沃尔玛"}]}}}

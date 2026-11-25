@@ -1,0 +1,5 @@
+{"schema_version": "v1alpha", "id": "cold-evening",
+ "when": {"kind": "signal", "expr": {"all": [
+   {"signal": "weather.temperature", "op": "lt", "value": 10},
+   {"signal": "time.local", "op": "between", "value": ["17:00", "23:00"]},
+   {"not": {"signal": "place.saved", "op": "eq", "value": "home"}}]}}}

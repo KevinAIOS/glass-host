@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIOS 本地应用测试</title>
+<style>body{font-family:system-ui,sans-serif;margin:28px;color:#172322;background:#f7f8f4}h1{font-size:24px}p{line-height:1.7}button{font-size:17px;padding:14px 20px;border-radius:12px;border:1px solid #52645b;background:white;color:inherit}</style>
+<h1>AIOS 本地应用测试</h1><p>此页面通过应用 SDK 读取后台保存的数据。</p>
+<button id="read">读取本地数据</button><p id="result" role="status">等待读取</p>
+<script>
+document.getElementById('read').onclick = async function () {
+  try {
+    var result = await window.mentra.request('counter', null);
+    document.getElementById('result').textContent = '应用启动次数：' + result.launches + '；本机身份：' + result.localIdentity;
+  } catch (error) { document.getElementById('result').textContent = String(error); }
+};
+window.mentra.ready();
+</script></html>

@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "wake_on": [
+  {"subscription": {"schema_version": "v1alpha", "id": "a", "when": {"kind": "semantic", "text": "用户在做饭"}}}]}

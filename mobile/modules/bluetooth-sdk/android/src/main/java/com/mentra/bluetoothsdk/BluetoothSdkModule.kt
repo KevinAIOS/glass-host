@@ -1,0 +1,1284 @@
+@file:Suppress("FunctionName")
+
+package com.mentra.bluetoothsdk
+
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import com.mentra.bluetoothsdk.debug.BleTraceLogger
+import com.mentra.bluetoothsdk.utils.DeviceTypes
+import com.mentra.bluetoothsdk.utils.audio.PcmStreamManager
+import expo.modules.kotlin.exception.CodedException
+import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.modules.ModuleDefinitionBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+
+// Expo has no module-level error mapper, so SDK-backed registrations translate
+// core exceptions here while keeping Expo types out of the native SDK API.
+private inline fun <T> withExpoSdkError(block: () -> T): T =
+        try {
+            block()
+        } catch (error: BluetoothSdkException) {
+            throw CodedException(error.code, error.message ?: error.code, error)
+        }
+
+private suspend inline fun <T> withExpoSdkErrorSuspend(crossinline block: suspend () -> T): T =
+        try {
+            block()
+        } catch (error: BluetoothSdkException) {
+            throw CodedException(error.code, error.message ?: error.code, error)
+        }
+
+private inline fun <reified R> ModuleDefinitionBuilder.SdkAsyncFunction(
+    name: String,
+    crossinline body: () -> R,
+) = AsyncFunction<R>(name) { withExpoSdkError { body() } }
+
+private inline fun <reified R, reified P0> ModuleDefinitionBuilder.SdkAsyncFunction(
+    name: String,
+    crossinline body: (P0) -> R,
+) = AsyncFunction<R, P0>(name) { p0 -> withExpoSdkError { body(p0) } }
+
+private inline fun <reified R, reified P0, reified P1> ModuleDefinitionBuilder.SdkAsyncFunction(
+    name: String,
+    crossinline body: (P0, P1) -> R,
+) = AsyncFunction<R, P0, P1>(name) { p0, p1 -> withExpoSdkError { body(p0, p1) } }
+
+private inline fun <reified R, reified P0, reified P1, reified P2> ModuleDefinitionBuilder.SdkAsyncFunction(
+    name: String,
+    crossinline body: (P0, P1, P2) -> R,
+) = AsyncFunction<R, P0, P1, P2>(name) { p0, p1, p2 -> withExpoSdkError { body(p0, p1, p2) } }
+
+private inline fun <reified R, reified P0, reified P1, reified P2, reified P3>
+    ModuleDefinitionBuilder.SdkAsyncFunction(
+        name: String,
+        crossinline body: (P0, P1, P2, P3) -> R,
+    ) = AsyncFunction<R, P0, P1, P2, P3>(name) { p0, p1, p2, p3 ->
+        withExpoSdkError { body(p0, p1, p2, p3) }
+    }
+
+private inline fun <
+    reified R,
+    reified P0,
+    reified P1,
+    reified P2,
+    reified P3,
+    reified P4,
+    reified P5,
+    reified P6,
+> ModuleDefinitionBuilder.SdkAsyncFunction(
+    name: String,
+    crossinline body: (P0, P1, P2, P3, P4, P5, P6) -> R,
+) = AsyncFunction<R, P0, P1, P2, P3, P4, P5, P6>(name) { p0, p1, p2, p3, p4, p5, p6 ->
+    withExpoSdkError { body(p0, p1, p2, p3, p4, p5, p6) }
+}
+
+private inline fun <reified R> ModuleDefinitionBuilder.SdkFunction(
+    name: String,
+    crossinline body: () -> R,
+) = Function<R>(name) { withExpoSdkError { body() } }
+
+private inline fun <reified R, reified P0> ModuleDefinitionBuilder.SdkFunction(
+    name: String,
+    crossinline body: (P0) -> R,
+) = Function<R, P0>(name) { p0 -> withExpoSdkError { body(p0) } }
+
+private inline fun <reified R> ModuleDefinitionBuilder.SdkCoroutineFunction(
+    name: String,
+    crossinline body: suspend () -> R,
+) = AsyncFunction(name) Coroutine { -> withExpoSdkErrorSuspend { body() } }
+
+private inline fun <reified R, reified P0> ModuleDefinitionBuilder.SdkCoroutineFunction(
+    name: String,
+    crossinline body: suspend (P0) -> R,
+) = AsyncFunction(name) Coroutine { p0: P0 -> withExpoSdkErrorSuspend { body(p0) } }
+
+private inline fun <reified R, reified P0, reified P1> ModuleDefinitionBuilder.SdkCoroutineFunction(
+    name: String,
+    crossinline body: suspend (P0, P1) -> R,
+) = AsyncFunction(name) Coroutine { p0: P0, p1: P1 -> withExpoSdkErrorSuspend { body(p0, p1) } }
+
+private inline fun <reified R, reified P0, reified P1, reified P2> ModuleDefinitionBuilder.SdkCoroutineFunction(
+    name: String,
+    crossinline body: suspend (P0, P1, P2) -> R,
+) = AsyncFunction(name) Coroutine { p0: P0, p1: P1, p2: P2 -> withExpoSdkErrorSuspend { body(p0, p1, p2) } }
+
+private inline fun <reified R, reified P0, reified P1, reified P2, reified P3>
+    ModuleDefinitionBuilder.SdkCoroutineFunction(
+        name: String,
+        crossinline body: suspend (P0, P1, P2, P3) -> R,
+    ) = AsyncFunction(name) Coroutine { p0: P0, p1: P1, p2: P2, p3: P3 ->
+        withExpoSdkErrorSuspend { body(p0, p1, p2, p3) }
+    }
+
+private inline fun <
+    reified R,
+    reified P0,
+    reified P1,
+    reified P2,
+    reified P3,
+    reified P4,
+    reified P5,
+    reified P6,
+> ModuleDefinitionBuilder.SdkCoroutineFunction(
+    name: String,
+    crossinline body: suspend (P0, P1, P2, P3, P4, P5, P6) -> R,
+) = AsyncFunction(name) Coroutine { p0: P0, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5, p6: P6 ->
+    withExpoSdkErrorSuspend { body(p0, p1, p2, p3, p4, p5, p6) }
+}
+
+class BluetoothSdkModule : Module() {
+    private val pauseListener: (Map<String, Any>) -> Unit = { event ->
+        if (event["paused"] == true) {
+            runCatching { localLocation?.close() }
+            runtimeJsonHttp.cancelForPause()
+        }
+        sendEvent("aios_pause_changed", event)
+    }
+    private fun consumeAiosResumeIntent(foregroundCallback: Boolean = false) {
+        val activity = appContext.currentActivity ?: return
+        if (!foregroundCallback && (activity as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) != true) return
+        if (activity.intent?.let { local.aios.glass.AiosRuntimeControl.acceptsResumeIntent(it) } == true) {
+            // An old notification may be tapped while the JS stop is still pending.
+            // Do not crash the Activity or clear the durable pause latch in that case.
+            if (runCatching { local.aios.glass.AiosRuntimeControl.setPaused(false) }.isSuccess) {
+                activity.intent.action = android.content.Intent.ACTION_MAIN
+                activity.intent.removeExtra("aios_resume_token")
+            }
+        }
+    }
+    private val runtimeJsonHttp = com.mentra.bluetoothsdk.http.RuntimeJsonHttp()
+    private var sdk: MentraBluetoothSdk? = null
+    private var deviceManager: DeviceManager? = null
+    private var localLocation: local.aios.glass.location.LocalLocation? = null
+    private fun locationService(): local.aios.glass.location.LocalLocation =
+        localLocation ?: local.aios.glass.location.LocalLocation(appContext.reactContext!!).also { localLocation = it }
+    private val sdkListener =
+            object : MentraBluetoothSdkListener {
+                override fun onGlassesChanged(glasses: GlassesRuntimeState) {
+                    sendEvent(
+                            "glasses_status",
+                            sdk?.getRawGlassesStatus()?.toMap()
+                                    ?: GlassesStatus.fromMap(DeviceStore.store.getCategory("glasses")).toMap()
+                    )
+                }
+
+                override fun onSdkStateChanged(sdkState: PhoneSdkRuntimeState) {
+                    sendEvent(
+                            "bluetooth_status",
+                            sdk?.getRawBluetoothStatus()?.toMap()
+                                    ?: BluetoothStatus.fromMap(
+                                                    DeviceStore.store.getCategory(ObservableStore.BLUETOOTH_CATEGORY)
+                                            )
+                                            .toMap()
+                    )
+                }
+
+                override fun onDeviceDiscovered(device: Device) {
+                    sendEvent("device_discovered", device.toMap())
+                }
+
+                override fun onDefaultDeviceChanged(device: Device?) {
+                    val event =
+                            buildMap<String, Any> {
+                                device?.let { put("device", it.toMap()) }
+                            }
+                    sendEvent("default_device_changed", event)
+                }
+
+                override fun onScanStopped(reason: ScanStopReason) {
+                    if (reason == ScanStopReason.COMPLETED) {
+                        val status = sdk?.getRawBluetoothStatus()
+                        val deviceModel =
+                                status?.pendingWearable?.takeIf { it.isNotBlank() }
+                                        ?: status?.defaultWearable
+                                        ?: ""
+                        sendEvent(
+                                "compatible_glasses_search_stop",
+                                mapOf(
+                                        "type" to "compatible_glasses_search_stop",
+                                        "deviceModel" to deviceModel,
+                                )
+                        )
+                    }
+                }
+
+                override fun onButtonPress(event: ButtonPressEvent) {
+                    sendEvent(
+                            "button_press",
+                            mapOf(
+                                    "buttonId" to event.buttonId,
+                                    "pressType" to event.pressType,
+                                    "timestamp" to (event.timestamp ?: System.currentTimeMillis())
+                            )
+                    )
+                }
+
+                override fun onTouch(event: TouchEvent) {
+                    sendEvent("touch_event", event.values)
+                }
+
+                override fun onHeadUpChanged(headUp: Boolean) {
+                    sendEvent("head_up", mapOf("up" to headUp))
+                }
+
+                override fun onVoiceActivityDetectionStatus(event: VoiceActivityDetectionStatusEvent) {
+                    sendEvent("voice_activity_detection_status", event.values)
+                }
+
+                override fun onSpeakingStatus(event: SpeakingStatusEvent) {
+                    sendEvent("speaking_status", event.values)
+                }
+
+                override fun onBatteryStatus(event: BatteryStatusEvent) {
+                    sendEvent("battery_status", event.values)
+                }
+
+                override fun onWifiStatusChanged(event: WifiStatusEvent) {
+                    sendEvent("wifi_status_change", event.values)
+                }
+
+                override fun onHotspotStatusChanged(event: HotspotStatusEvent) {
+                    sendEvent("hotspot_status_change", event.values)
+                }
+
+                override fun onHotspotError(event: HotspotErrorEvent) {
+                    sendEvent("hotspot_error", event.values)
+                }
+
+                override fun onGalleryStatus(event: GalleryStatusEvent) {
+                    sendEvent("gallery_status", event.values)
+                }
+
+                override fun onPhotoResponse(event: PhotoResponseEvent) {
+                    sendEvent("photo_response", event.values)
+                }
+
+                override fun onPhotoStatus(event: PhotoStatusEvent) {
+                    sendEvent("photo_status", event.values)
+                }
+
+                override fun onCameraStatus(event: CameraStatusEvent) {
+                    sendEvent("camera_status", event.values)
+                }
+
+                override fun onVideoRecordingStatus(event: VideoRecordingStatusEvent) {
+                    sendEvent("video_recording_status", event.values)
+                }
+
+                override fun onMediaUpload(event: MediaUploadEvent) {
+                    sendEvent(event.type, event.values)
+                }
+
+                override fun onRgbLedControlResponse(event: RgbLedControlResponseEvent) {
+                    sendEvent("rgb_led_control_response", event.values)
+                }
+
+                override fun onStreamStatus(event: StreamStatusEvent) {
+                    sendEvent("stream_status", event.values)
+                }
+
+                override fun onKeepAliveAck(event: KeepAliveAckEvent) {
+                    sendEvent("keep_alive_ack", event.values)
+                }
+
+                override fun onOtaStartAck(event: OtaStartAckEvent) {
+                    sendEvent("ota_start_ack", event.values)
+                }
+
+                override fun onOtaStatus(event: OtaStatusEvent) {
+                    sendEvent("ota_status", event.values)
+                }
+
+                override fun onSettingsAck(event: SettingsAckEvent) {
+                    sendEvent("settings_ack", event.values)
+                }
+
+                override fun onVersionInfo(event: VersionInfoResult) {
+                    sendEvent("version_info", event.toMap() + mapOf("type" to "version_info"))
+                }
+
+                override fun onMicPcm(event: MicPcmEvent) {
+                    sendEvent("mic_pcm", event.toMap())
+                }
+
+                override fun onMicLc3(event: MicLc3Event) {
+                    sendEvent("mic_lc3", event.toMap())
+                }
+
+                override fun onMicHealth(event: MicHealthEvent) {
+                    sendEvent("mic_health", event.values)
+                }
+
+                override fun onLocalTranscription(event: LocalTranscriptionEvent) {
+                    sendEvent("local_transcription", event.values)
+                }
+
+                override fun onLog(message: String) {
+                    sendEvent("log", mapOf("message" to message))
+                }
+
+                override fun onError(error: BluetoothError) {
+                    sendEvent("pair_failure", mapOf("error" to error.message))
+                }
+
+                override fun onRawEvent(eventName: String, values: Map<String, Any>) {
+                    sendEvent(eventName, values)
+                }
+        }
+
+    private fun requireSdk(): MentraBluetoothSdk =
+            sdk
+                    ?: throw CodedException(
+                            "sdk_not_initialized",
+                            "Bluetooth SDK is not initialized.",
+                            null,
+                    )
+
+    override fun definition() = ModuleDefinition {
+        Name("BluetoothSdk")
+
+        // Define events that can be sent to JavaScript
+        Events(
+            "glasses_status",
+            "bluetooth_status",
+            "log",
+            "device_discovered",
+            "default_device_changed",
+            // Individual event handlers
+            "glasses_not_ready",
+            "button_press",
+            "touch_event",
+            "accel_event",
+            "CompassHeadingEvent",
+            "CompassCalibrationEvent",
+            "head_up",
+            "voice_activity_detection_status",
+            "speaking_status",
+            "local_location",
+            "battery_status",
+            "local_transcription",
+            "wifi_status_change",
+            "wifi_scan_result",
+            "hotspot_status_change",
+            "hotspot_error",
+            "photo_response",
+            "photo_status",
+            "camera_status",
+            "video_recording_status",
+            "media_success",
+            "media_error",
+            "gallery_status",
+            "compatible_glasses_search_stop",
+            "heartbeat_sent",
+            "heartbeat_received",
+            "send_command_to_ble",
+            "receive_command_from_ble",
+            "swipe_volume_status",
+            "switch_status",
+            "rgb_led_control_response",
+            "settings_ack",
+            "version_info",
+            "pair_failure",
+            "pairing_info",
+            "entering_pairing_mode",
+            "owner_replaced",
+            "audio_pairing_needed",
+            "audio_connected",
+            "audio_disconnected",
+            "save_setting",
+            "phone_notification",
+            "phone_notification_dismissed",
+            "ws_text",
+            "ws_bin",
+            "mic_pcm",
+            "mic_lc3",
+            "mic_health",
+            "runtime_voice",
+            "aios_pause_changed",
+            "stream_status",
+            "keep_alive_ack",
+            "mtk_update_complete",
+            "glasses_session_changed",
+            "ota_progress",
+            "ota_start_ack",
+            "ota_status",
+            "ar99_ota_status",
+            // Nex / BLE debug (NexEventUtils —Bridge.sendTypedMessage)
+            "send_command_to_ble",
+            "receive_command_from_ble",
+            "miniapp_selected",
+            "captions_tester_incident",
+            "extraction_progress",
+        )
+
+        OnCreate {
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            local.aios.glass.AiosRuntimeControl.initialize(context)
+            local.aios.glass.AiosRuntimeControl.listeners.add(pauseListener)
+            BleTraceLogger.logLifecycle(context, "BluetoothSdkModule", "module_create")
+            // adb-only KWS diagnostics; a no-op unless the build is debuggable.
+            runCatching { local.aios.glass.speech.D21KwsDebugReceiver.registerIfDebuggable(context) }
+            sdk =
+                    MentraBluetoothSdk.create(
+                            context,
+                            MentraBluetoothSdkConfig(
+                                    analytics = BluetoothSdkAnalyticsConfig().withSurface("react_native")
+                            ),
+                            sdkListener,
+                    )
+            deviceManager = DeviceManager.getInstance()
+            val activity = appContext.currentActivity
+            val activityIsResumed =
+                    (activity as? LifecycleOwner)
+                            ?.lifecycle
+                            ?.currentState
+                            ?.isAtLeast(Lifecycle.State.RESUMED) == true
+            if (activityIsResumed) {
+                consumeAiosResumeIntent()
+                deviceManager?.refreshForegroundServiceTypes()
+            }
+        }
+
+        OnNewIntent { intent ->
+            if (local.aios.glass.AiosRuntimeControl.acceptsResumeIntent(intent)) {
+                appContext.currentActivity?.intent = intent
+                consumeAiosResumeIntent()
+            }
+        }
+
+        OnActivityEntersForeground {
+            // React's foreground callback can precede AndroidX's post-resume state update.
+            consumeAiosResumeIntent(foregroundCallback = true)
+            // Re-run after runtime permission dialogs and every app resume. This is the safe
+            // point to add Android's while-in-use location foreground-service type.
+            deviceManager?.refreshForegroundServiceTypes()
+        }
+
+        OnDestroy {
+            local.aios.glass.AiosRuntimeControl.listeners.remove(pauseListener)
+            runtimeJsonHttp.close()
+            local.aios.glass.speech.D21VoiceCapture.stop()
+            local.aios.glass.speech.D21FrameDifference.reset()
+            local.aios.glass.audio.SelectedBluetoothPlayer.stopAll()
+            local.aios.glass.audio.SelectedBluetoothAudio.configure(false, null)
+            BleTraceLogger.logLifecycle(
+                    appContext.reactContext ?: appContext.currentActivity,
+                    "BluetoothSdkModule",
+                    "module_destroy"
+            )
+            localLocation?.close()
+            localLocation = null
+            sdk?.close()
+            PcmStreamManager.abortAll()
+            sdk = null
+            deviceManager = null
+        }
+
+        // MARK: - Observable Store Functions
+
+        AsyncFunction("requestRuntimeJson") { requestId: String, url: String, method: String,
+            headers: Map<String, String>, body: String?, redirect: String, promise: expo.modules.kotlin.Promise ->
+            runtimeJsonHttp.request(requestId, url, method, headers, body, redirect, promise)
+        }
+        Function("cancelRuntimeJson") { requestId: String -> runtimeJsonHttp.cancel(requestId) }
+
+        Function("getAiosPaused") { local.aios.glass.AiosRuntimeControl.isPaused() }
+        Function("getAiosRuntimeState") { local.aios.glass.AiosRuntimeControl.snapshot() }
+        Function("setAiosPaused") { paused: Boolean -> local.aios.glass.AiosRuntimeControl.setPaused(paused) }
+        AsyncFunction("awaitAiosNativePause") Coroutine { generation: Double ->
+            check(local.aios.glass.AiosRuntimeControl.isPaused() &&
+                local.aios.glass.AiosRuntimeControl.generation == generation.toLong()) { "AIOS_PAUSE_SUPERSEDED" }
+            local.aios.glass.audio.SelectedBluetoothAudio.awaitAiosStopped()
+            local.aios.glass.audio.SelectedBluetoothPlayer.awaitAiosStopped()
+            check(local.aios.glass.AiosRuntimeControl.isPaused() &&
+                local.aios.glass.AiosRuntimeControl.generation == generation.toLong()) { "AIOS_PAUSE_SUPERSEDED" }
+        }
+        Function("completeAiosPause") { generation: Double, error: String? ->
+            local.aios.glass.AiosRuntimeControl.completePause(generation.toLong(), error)
+        }
+
+        Function("getGlassesStatus") {
+            sdk?.getRawGlassesStatus()?.toMap()
+                    ?: GlassesStatus.fromMap(DeviceStore.store.getCategory("glasses")).toMap()
+        }
+
+        Function("getBluetoothStatus") {
+            sdk?.getRawBluetoothStatus()?.toMap()
+                    ?: BluetoothStatus.fromMap(DeviceStore.store.getCategory(ObservableStore.BLUETOOTH_CATEGORY))
+                            .toMap()
+        }
+
+        Function("getDefaultDevice") { sdk?.getDefaultDevice()?.toMap() }
+
+        Function("setSelectedBluetoothAudio") { enabled: Boolean, name: String? ->
+            local.aios.glass.audio.SelectedBluetoothAudio.configure(enabled, name)
+            deviceManager?.setMicState()
+        }
+
+        Function("setSelectedX3BluetoothAudio") { enabled: Boolean, address: String?, name: String? ->
+            local.aios.glass.audio.SelectedBluetoothAudio.configureX3(enabled, address, name)
+            deviceManager?.setMicState()
+        }
+        AsyncFunction("getBondedBluetoothAudioPeers") Coroutine { ->
+            local.aios.glass.audio.SelectedBluetoothAudio.bondedAudioPeers()
+        }
+
+        /** Meta DAT wear signal: doffed/hinge-closed glasses are not asked for call audio. */
+        Function("setSelectedBluetoothWearState") { donState: String?, hingeState: String? ->
+            local.aios.glass.audio.SelectedBluetoothAudio.setWearState(donState, hingeState)
+        }
+
+        /** Read-only clock bridge; same MONOTONIC base as AudioRecord timestamps. */
+        Function("getAudioMonotonicTimeMs") { System.nanoTime().toDouble() / 1_000_000.0 }
+
+        Function("getSelectedBluetoothAudio") {
+            local.aios.glass.audio.SelectedBluetoothAudio.snapshot()
+        }
+
+        AsyncFunction("playSelectedBluetoothAudio") Coroutine { id: String, url: String, volume: Double ->
+            val diagnosticTrace = local.aios.glass.speech.D21VoiceDiagnostics.speechTrace(id)
+            local.aios.glass.audio.SelectedBluetoothPlayer.play(id, url, volume, diagnosticTrace)
+        }
+        Function("stopSelectedBluetoothAudio") { id: String ->
+            local.aios.glass.audio.SelectedBluetoothPlayer.stop(id)
+        }
+
+        Function("set") { category: String, key: String, value: Any? ->
+            if (value != null) {
+                DeviceStore.apply(category, key, value)
+            }
+        }
+
+        Function("update") { category: String, values: Map<String, Any?> ->
+            val normalizedCategory = ObservableStore.normalizeCategory(category)
+            values.forEach { (key, value) ->
+                if (value != null) {
+                    DeviceStore.apply(normalizedCategory, key, value)
+                }
+            }
+            // Persist core_token to SharedPreferences so MentraLive.getCoreToken() finds it
+            // (bridge may run this after glasses_ready; prefs survive retries and next connection)
+            // TODO: move this to the mantle:
+            // if (category == "bluetooth") {
+            //     values["core_token"]?.let { token ->
+            //         val len = (token as? String)?.length ?: 0
+            //         android.util.Log.d("BluetoothSdkModule", "update(core) core_token received, len=$len")
+            //         if (token is String && token.isNotEmpty()) {
+            //             val ctx = appContext.reactContext ?: appContext.currentActivity
+            //             ctx?.let {
+            //                 it.getSharedPreferences("augmentos_auth_prefs", android.content.Context.MODE_PRIVATE)
+            //                     .edit()
+            //                     .putString("core_token", token)
+            //                     .apply()
+            //                 android.util.Log.d("BluetoothSdkModule", "Persisted core_token to SharedPreferences, len=${token.length}")
+            //             }
+            //         }
+            //     }
+            // }
+        }
+
+        // MARK: - Display Commands
+
+        SdkAsyncFunction("displayEvent") { params: Map<String, Any> ->
+            sdk?.displayEvent(DisplayEventRequest(params))
+        }
+
+        SdkAsyncFunction("displayText") { text: String, x: Int?, y: Int?, size: Int? ->
+            sdk?.displayText(
+                    text = text,
+                    x = x ?: 0,
+                    y = y ?: 0,
+                    size = size ?: 24,
+            )
+        }
+
+        SdkAsyncFunction("clearDisplay") { -> sdk?.clearDisplay() }
+
+        // MARK: - Connection Commands
+
+        SdkAsyncFunction("connectDefault") { -> sdk?.connectDefault() }
+
+        SdkAsyncFunction("connectDefaultWithOptions") { options: Map<String, Any> ->
+            sdk?.connectDefault(options.toMentraConnectOptions())
+        }
+
+        SdkAsyncFunction("setDefaultDevice") { device: Map<String, Any>? ->
+            sdk?.setDefaultDevice(device.toMentraDevice())
+        }
+
+        SdkAsyncFunction("clearDefaultDevice") { -> sdk?.clearDefaultDevice() }
+
+        SdkAsyncFunction("connectWithOptions") { device: Map<String, Any>, options: Map<String, Any> ->
+            sdk?.connect(
+                    device.toMentraDevice()
+                            ?: throw IllegalArgumentException("connect requires a Device with model and name."),
+                    options.toMentraConnectOptions(),
+            )
+        }
+
+        SdkAsyncFunction("connectSimulated") { -> sdk?.connectSimulated() }
+
+        SdkAsyncFunction("disconnect") { -> sdk?.disconnect() }
+
+        SdkAsyncFunction("forget") { -> sdk?.forget() }
+
+        AsyncFunction("connectDefaultController") { deviceManager?.connectDefaultController() }
+
+        AsyncFunction("disconnectController") { deviceManager?.disconnectController() }
+
+        AsyncFunction("forgetController") { deviceManager?.forgetController() }
+
+        SdkAsyncFunction("startScan") { model: String ->
+            sdk?.startScan(DeviceModel.fromDeviceType(model))
+        }
+
+        SdkAsyncFunction("stopScan") { -> sdk?.stopScan() }
+
+        SdkAsyncFunction("cancelConnectionAttempt") { -> sdk?.cancelConnectionAttempt() }
+
+        SdkAsyncFunction("showDashboard") { -> sdk?.showDashboard() }
+
+        AsyncFunction("ping") { deviceManager?.ping() }
+
+        AsyncFunction("dbg1") {
+            deviceManager?.dbg1()
+            deviceManager?.sgc?.dbg1()
+        }
+        AsyncFunction("dbg2") {
+            deviceManager?.dbg2()
+            deviceManager?.sgc?.dbg2()
+        }
+
+        // Stub on Android — iOS uses this for the jetsam stress test.
+        Function("getMemoryMB") { -> 0.0 }
+
+        // MARK: - Incident Reporting
+
+        SdkAsyncFunction("sendIncidentId") { incidentId: String, apiBaseUrl: String? ->
+            sdk?.sendIncidentId(incidentId, apiBaseUrl)
+        }
+
+        // MARK: - WiFi Commands
+
+        SdkCoroutineFunction("requestWifiScan") { -> requireSdk().requestWifiScan().map { it.toMap() } }
+
+        SdkCoroutineFunction("sendWifiCredentials") { ssid: String, password: String ->
+            requireSdk().sendWifiCredentials(ssid, password).values
+        }
+
+        SdkCoroutineFunction("forgetWifiNetwork") { ssid: String ->
+            requireSdk().forgetWifiNetwork(ssid).values
+        }
+
+        SdkCoroutineFunction("setHotspotState") { enabled: Boolean ->
+            requireSdk().setHotspotState(enabled).values
+        }
+
+        SdkAsyncFunction("setWifiAdbState") { enabled: Boolean ->
+            sdk?.setWifiAdbState(enabled)
+        }
+
+        SdkAsyncFunction("setSystemTime") { timestampMs: Double ->
+            sdk?.setSystemTime(timestampMs.toLong())
+        }
+
+        // MARK: - Gallery Commands
+
+        SdkCoroutineFunction("setGalleryModeEnabled") { enabled: Boolean ->
+            requireSdk().setGalleryModeEnabled(enabled).values
+        }
+
+        SdkAsyncFunction("setVoiceActivityDetectionEnabled") { enabled: Boolean ->
+            sdk?.setVoiceActivityDetectionEnabled(enabled)
+        }
+
+        SdkAsyncFunction("setLoudnessGateEnabled") { enabled: Boolean ->
+            sdk?.setLoudnessGateEnabled(enabled)
+        }
+
+        @Suppress("DEPRECATION")
+        SdkCoroutineFunction("setPhotoCaptureDefaults") { params: Map<String, Any?> ->
+            requireSdk().setPhotoCaptureDefaults(params.toPhotoCaptureDefaults()).values
+        }
+
+        SdkCoroutineFunction("setVideoRecordingDefaults") { width: Int, height: Int, fps: Int ->
+            requireSdk().setVideoRecordingDefaults(VideoRecordingDefaults(width, height, fps)).values
+        }
+
+        SdkCoroutineFunction("setMaxVideoRecordingDuration") { minutes: Int ->
+            requireSdk().setMaxVideoRecordingDuration(minutes).values
+        }
+
+        SdkCoroutineFunction("setCameraFov") { fov: Map<String, Any> ->
+            val value = (fov["fov"] as? Number)?.toInt() ?: CameraFov.DEFAULT_FOV
+            val roiPosition = CameraRoiPosition.fromValue(
+                (fov["roiPosition"] as? Number)?.toInt()
+                    ?: (fov["roi_position"] as? Number)?.toInt(),
+            )
+            requireSdk().setCameraFov(CameraFov(value, roiPosition)).values
+        }
+
+        SdkCoroutineFunction("setLegacyCameraFov") { fov: Map<String, Any> ->
+            val value = (fov["fov"] as? Number)?.toInt() ?: CameraFov.DEFAULT_FOV
+            val roiPosition = CameraRoiPosition.fromValue(
+                (fov["roiPosition"] as? Number)?.toInt()
+                    ?: (fov["roi_position"] as? Number)?.toInt(),
+            )
+            requireSdk().setLegacyCameraFov(CameraFov(value, roiPosition)).values
+        }
+
+        SdkCoroutineFunction("restoreLegacyCameraFov") { ->
+            requireSdk().restoreLegacyCameraFov()
+        }
+
+        SdkCoroutineFunction("setCameraFovOverride") { params: Map<String, Any> ->
+            val leaseId = params["leaseId"] as? String ?: throw IllegalArgumentException("leaseId is required")
+            val value = (params["fov"] as? Number)?.toInt() ?: CameraFov.DEFAULT_FOV
+            val roiPosition = CameraRoiPosition.fromValue(
+                (params["roiPosition"] as? Number)?.toInt()
+                    ?: (params["roi_position"] as? Number)?.toInt(),
+            )
+            val ttlMs = (params["ttlMs"] as? Number)?.toInt() ?: 300000
+            requireSdk().setCameraFovOverride(leaseId, CameraFov(value, roiPosition), ttlMs).values
+        }
+
+        SdkCoroutineFunction("releaseCameraFovOverride") { leaseId: String ->
+            requireSdk().releaseCameraFovOverride(leaseId).values
+        }
+
+        SdkCoroutineFunction("setCameraTuningConfig") { anrOn: Boolean, gainOn: Boolean ->
+            requireSdk().setCameraTuningConfig(anrOn, gainOn).values
+        }
+
+        SdkCoroutineFunction("queryGalleryStatus") { -> requireSdk().queryGalleryStatus().values }
+
+        SdkCoroutineFunction("requestPhoto") { params: Map<String, Any?> ->
+            // JS may pass null for optional fields; Map<String, Any> rejects null values at the bridge.
+            val sanitized =
+                    params.mapNotNull { (key, value) ->
+                        if (value == null) null else key to value
+                    }.toMap()
+            val req = PhotoRequest.fromMap(sanitized)
+            Bridge.log(
+                    "NATIVE: PHOTO PIPELINE [3/6] BluetoothSdk.requestPhoto requestId=${req.requestId} size=${req.size} mode=${req.mode.value} compress=${req.compress} sound=${req.sound} exposureTimeNs=${req.exposureTimeNs} iso=${req.iso}"
+            )
+            requireSdk().requestPhoto(req).values
+        }
+
+        SdkCoroutineFunction("warmUpCamera") { params: Map<String, Any?> ->
+            val requestId = params["requestId"] as? String
+            val size = PhotoSize.fromValue(params["size"] as? String)
+            val mode = PhotoMode.fromValue(params["mode"] as? String)
+            val exposureRaw = (params["exposureTimeNs"] as? Number)?.toDouble()
+            val exposureTimeNs =
+                if (exposureRaw != null && exposureRaw.isFinite() && exposureRaw > 0) exposureRaw.toLong() else null
+            val durationRaw = (params["durationMs"] as? Number)?.toInt() ?: 0
+            val durationMs = if (durationRaw > 0) durationRaw else 15000
+            val zsl = params["zsl"] as? Boolean
+            val mfnr = params["mfnr"] as? Boolean
+            requireSdk().warmUpCamera(requestId, size, mode, exposureTimeNs, durationMs, zsl, mfnr).values
+        }
+
+        SdkAsyncFunction("stopCameraWarmUp") { requestId: String ->
+            requireSdk().stopCameraWarmUp(requestId)
+        }
+
+        // MARK: - OTA Commands
+
+        SdkFunction("setOtaVersionUrl") { otaVersionUrl: String ->
+            requireSdk().setOtaVersionUrl(otaVersionUrl)
+        }
+
+        SdkFunction("getOtaVersionUrl") { -> requireSdk().getOtaVersionUrl() }
+
+        // Runs on Dispatchers.IO, not the shared Expo AsyncFunctionQueue:
+        // manifest fetches and version waits can block for several seconds.
+        SdkCoroutineFunction("checkForOtaUpdate") { ->
+            withContext(Dispatchers.IO) { requireSdk().checkForOtaUpdate() }
+        }
+
+        SdkCoroutineFunction("startOtaUpdate") { otaVersionUrl: String? ->
+            val sdk = requireSdk()
+            if (otaVersionUrl.isNullOrBlank()) {
+                sdk.startOtaUpdate().values
+            } else {
+                sdk.startOtaUpdate(otaVersionUrl).values
+            }
+        }
+
+        SdkCoroutineFunction("sendOtaQueryStatus") { -> requireSdk().sendOtaQueryStatus().values }
+
+        AsyncFunction("startAr99OtaFromFile") { path: String -> requireSdk().startAr99OtaFromFile(path) }
+
+        AsyncFunction("cancelAr99Ota") { requireSdk().cancelAr99Ota() }
+
+        AsyncFunction("sendAr99FactoryReset") { requireSdk().sendAr99FactoryReset() }
+
+
+        Function("buildAr99OtaSignature") { secret: String, appName: String, currentVersion: String, serialNumber: String, nonce: String ->
+            val raw = secret + appName + "juxinOTA" + currentVersion + serialNumber.trim() + nonce
+            val digest = MessageDigest.getInstance("MD5").digest(raw.toByteArray(Charsets.UTF_8))
+            digest.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        }
+        // MARK: - Version Info Commands
+
+        SdkCoroutineFunction("requestVersionInfo") { -> requireSdk().requestVersionInfo().toMap() }
+
+        // MARK: - Power Control Commands
+
+        SdkAsyncFunction("sendShutdown") { -> sdk?.sendShutdown() }
+
+        SdkAsyncFunction("sendReboot") { -> sdk?.sendReboot() }
+
+        // MARK: - Video Recording Commands
+
+        SdkCoroutineFunction("startVideoRecording") {
+                requestId: String,
+                save: Boolean,
+                sound: Boolean,
+                settings: Map<String, Any?>? ->
+            // Optional per-recording {width,height,fps}. Absent fields stay 0, which
+            // the glasses treat as "use the saved button-video default". JS numbers
+            // arrive as Double across the bridge, so coerce to Int.
+            fun dim(key: String): Int = (settings?.get(key) as? Number)?.toInt() ?: 0
+            requireSdk().startVideoRecording(
+                    VideoRecordingRequest(
+                            requestId,
+                            save,
+                            sound,
+                            dim("width"),
+                            dim("height"),
+                            dim("fps"),
+                            dim("maxRecordingTimeMinutes"),
+                    )
+            ).values
+        }
+
+        // webhookUrl/authToken are supplied at stop (not start) so the token is
+        // fresh when the upload runs. Empty/null webhook = keep on device.
+        SdkCoroutineFunction("stopVideoRecording") {
+                requestId: String,
+                webhookUrl: String?,
+                authToken: String? ->
+            requireSdk().stopVideoRecording(requestId, webhookUrl, authToken).values
+        }
+
+        SdkCoroutineFunction("queryVideoRecordingStatus") { requestId: String ->
+            requireSdk().queryVideoRecordingStatus(requestId).values
+        }
+
+        // MARK: - Stream Commands
+
+        SdkCoroutineFunction("startStream") { params: Map<String, Any> ->
+            requireSdk().startStream(StreamRequest.fromMap(params)).values
+        }
+
+        SdkCoroutineFunction("startExternallyManagedStream") { params: Map<String, Any> ->
+            requireSdk().startExternallyManagedStream(StreamRequest.fromMap(params)).values
+        }
+
+        SdkCoroutineFunction("stopStream") { -> requireSdk().stopStream().values }
+
+        SdkAsyncFunction("sendExternallyManagedStreamKeepAlive") { params: Map<String, Any> ->
+            sdk?.sendExternallyManagedStreamKeepAlive(StreamKeepAliveRequest.fromMap(params))
+        }
+
+        // MARK: - Microphone Commands
+
+        SdkAsyncFunction("setMicState") {
+                enabled: Boolean,
+                useGlassesMic: Boolean?,
+                sendTranscript: Boolean?,
+                sendLc3Data: Boolean? ->
+            sdk?.setMicState(
+                    enabled = enabled,
+                    useGlassesMic = useGlassesMic ?: true,
+                    sendTranscript = sendTranscript ?: false,
+                    sendLc3Data = sendLc3Data ?: false,
+            )
+        }
+
+        // Runs on Dispatchers.IO, not the shared Expo AsyncFunctionQueue: restart()
+        // does a synchronous JNI model reload that would otherwise block every other
+        // native call in the app until it completes.
+        AsyncFunction("getLocalLocation") Coroutine { id: String ->
+            withContext(Dispatchers.Main) { locationService().get(id) }
+        }
+        AsyncFunction("cancelLocalLocation") Coroutine { id: String ->
+            withContext(Dispatchers.Main) { localLocation?.cancel(id) }
+        }
+        AsyncFunction("setLocalLocationTier") Coroutine { tier: String ->
+            withContext(Dispatchers.Main) { locationService().setTier(tier) }
+        }
+        AsyncFunction("stopLocalLocation") Coroutine { ->
+            withContext(Dispatchers.Main) { localLocation?.close() }
+        }
+        AsyncFunction("prepareLocalSpeechModels") Coroutine { ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.BundledSpeech.install(appContext.reactContext!!) }
+        }
+        AsyncFunction("prepareRuntimeInputModels") Coroutine { ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.BundledSpeech.install(appContext.reactContext!!, includeTts = false) }
+        }
+        Function("configureRuntimeEndpoint") { gatewayUrl: String?, deviceCredential: String?, enabled: Boolean ->
+            local.aios.glass.speech.D21VoiceCapture.configureEndpoint(gatewayUrl, deviceCredential, enabled)
+        }
+        Function("configureRuntimeCloudAsr") { gatewayUrl: String?, deviceCredential: String?, enabled: Boolean ->
+            local.aios.glass.speech.D21VoiceCapture.configureCloudAsr(gatewayUrl, deviceCredential, enabled)
+        }
+        Function("configureRuntimeAnticipation") { gatewayUrl: String?, deviceCredential: String?, enabled: Boolean ->
+            local.aios.glass.speech.D21VoiceCapture.configureAnticipation(gatewayUrl, deviceCredential, enabled)
+        }
+        Function("configureRuntimePreparationObservations") { enabled: Boolean ->
+            local.aios.glass.speech.D21VoiceCapture.configurePreparationObservations(enabled)
+        }
+        Function("configureRuntimeShadowHypotheses") { enabled: Boolean ->
+            local.aios.glass.speech.D21VoiceCapture.configureShadowHypotheses(enabled)
+        }
+        AsyncFunction("configureRuntimeAddressing") Coroutine { names: List<String>, followupWindowMs: Double ->
+            withContext(Dispatchers.IO) {
+                local.aios.glass.speech.D21VoiceCapture.configureAddressing(appContext.reactContext!!, names, followupWindowMs.toLong())
+            }
+        }
+        AsyncFunction("startRuntimeVoice") Coroutine { ->
+            withContext(Dispatchers.IO) {
+                local.aios.glass.speech.D21VoiceCapture.start(appContext.reactContext!!) { event -> sendEvent("runtime_voice", event) }
+            }
+        }
+        AsyncFunction("stopRuntimeVoice") Coroutine { ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoiceCapture.stop() }
+        }
+        Function("pauseRuntimeVoice") { paused: Boolean -> local.aios.glass.speech.D21VoiceCapture.pause(paused) }
+        Function("cancelRuntimeUtterance") { local.aios.glass.speech.D21VoiceCapture.cancelUtterance() }
+        AsyncFunction("measureRuntimeFrame") Coroutine { uri: String ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21FrameDifference.measure(appContext.reactContext!!, uri) }
+        }
+        Function("resetRuntimeFrameComparison") { local.aios.glass.speech.D21FrameDifference.reset() }
+        // Reality layer 2 (on-phone frame ranker). Every call is optional: missing assets report available=false.
+        AsyncFunction("layer2Status") Coroutine { ->
+            withContext(Dispatchers.Default) { local.aios.glass.layer2.Layer2Engine.status(appContext.reactContext!!) }
+        }
+        AsyncFunction("layer2SetConditions") Coroutine { conditionsJson: String ->
+            withContext(Dispatchers.Default) { local.aios.glass.layer2.Layer2Engine.setConditions(appContext.reactContext!!, conditionsJson) }
+        }
+        AsyncFunction("layer2StageFile") Coroutine { uri: String ->
+            withContext(Dispatchers.IO) { local.aios.glass.layer2.Layer2Engine.stageFile(appContext.reactContext!!, uri) }
+        }
+        AsyncFunction("layer2Score") Coroutine { stageId: Int ->
+            withContext(Dispatchers.Default) { local.aios.glass.layer2.Layer2Engine.score(stageId) }
+        }
+        AsyncFunction("layer2ScoreFile") Coroutine { uri: String ->
+            withContext(Dispatchers.Default) { local.aios.glass.layer2.Layer2Engine.scoreFile(appContext.reactContext!!, uri) }
+        }
+        AsyncFunction("layer2Release") Coroutine { ->
+            withContext(Dispatchers.Default) { local.aios.glass.layer2.Layer2Engine.release() }
+        }
+        Function("getRuntimeVoice") { local.aios.glass.speech.D21VoiceCapture.snapshot() }
+        Function("markRuntimeFrameTrace") { traceId: String -> local.aios.glass.speech.D21VoiceDiagnostics.markFrameTrace(traceId) }
+        Function("markRuntimeFrameStage") { traceId: String, stage: String -> local.aios.glass.speech.D21VoiceDiagnostics.markFrameStage(traceId, stage) }
+        Function("bindRuntimeFrameTrace") { traceId: String, sessionId: String, runId: String ->
+            local.aios.glass.speech.D21VoiceDiagnostics.bindFrameTrace(traceId, sessionId, runId)
+        }
+        Function("clearRuntimeTraceAssociations") { local.aios.glass.speech.D21VoiceDiagnostics.clearTraceAssociations() }
+        Function("setRuntimeSpeechTrace") { token: String, outputId: String, runId: String, sessionId: String, isAck: Boolean ->
+            local.aios.glass.speech.D21VoiceDiagnostics.setSpeechTrace(token, outputId, runId, sessionId, isAck)
+        }
+        Function("markRuntimeSpeechStage") { token: String, stage: String ->
+            local.aios.glass.speech.D21VoiceDiagnostics.markSpeechStage(token, stage)
+        }
+        Function("bindRuntimeInputMessage") { utteranceId: String, sessionId: String, messageId: String ->
+            local.aios.glass.speech.D21VoiceDiagnostics.bindInputMessage(utteranceId, sessionId, messageId)
+        }
+        Function("bindRuntimeInputTrace") { utteranceId: String, sessionId: String, runId: String ->
+            local.aios.glass.speech.D21VoiceDiagnostics.bindInputTrace(utteranceId, sessionId, runId)
+        }
+        Function("getRuntimeVoiceTimings") { local.aios.glass.speech.D21VoiceDiagnostics.snapshot() }
+        // Default-off KWS diagnostics: the exact PCM fed to KWS as files/aios-debug/kws-<time>.wav (+ .json), max 60 s.
+        Function("d21DebugCaptureStart") { seconds: Double ->
+            local.aios.glass.speech.D21KwsDebugCapture.start(appContext.reactContext!!, seconds.toInt())
+        }
+        Function("d21DebugCaptureStop") { local.aios.glass.speech.D21KwsDebugCapture.stop("js") }
+        // Built-in wake words' boost/threshold; persisted, applied between utterances without a rebuild.
+        Function("d21SetKwsTuning") { options: Map<String, Any?> ->
+            val context = appContext.reactContext!!
+            val current = local.aios.glass.speech.D21VoiceCapture.kwsTuning(context)
+            local.aios.glass.speech.D21VoiceCapture.setKwsTuning(context,
+                (options["boost"] as? Number)?.toDouble() ?: current.boost,
+                (options["threshold"] as? Number)?.toDouble() ?: current.threshold)
+        }
+        Function("prepareRuntimeSpeech") { token: String -> local.aios.glass.speech.D21VoicePlayback.prepare(token) }
+        AsyncFunction("prewarmRuntimeSpeech") Coroutine { generation: Long ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoicePlayback.prewarm(appContext.reactContext!!, generation) }
+        }
+        Function("cancelRuntimeSpeech") { local.aios.glass.speech.D21VoicePlayback.cancel() }
+        AsyncFunction("playRuntimeEarcon") Coroutine { kind: String, token: String ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoicePlayback.playEarcon(kind, token) }
+        }
+        // 「助手音色」 sample on the glasses speaker, alongside the glasses microphone capture.
+        AsyncFunction("playRuntimeSample") Coroutine { gatewayBaseUrl: String, gatewayToken: String, voice: String ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoicePlayback.playSample(gatewayBaseUrl, gatewayToken, voice) }
+        }
+        Function("stopRuntimeSample") { local.aios.glass.speech.D21VoicePlayback.stopSample() }
+        AsyncFunction("speakRuntimeSentence") Coroutine { text: String, token: String ->
+            val diagnosticTrace = local.aios.glass.speech.D21VoiceDiagnostics.speechTrace(token)
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoicePlayback.speak(appContext.reactContext!!, text, token, diagnosticTrace) }
+        }
+        AsyncFunction("keepRuntimeSpeechWarm") Coroutine { gatewayBaseUrl: String, gatewayToken: String ->
+            withContext(Dispatchers.IO) {
+                local.aios.glass.speech.D21VoicePlayback.keepSpeechConnectionWarm(gatewayBaseUrl, gatewayToken)
+            }
+        }
+        AsyncFunction("speakRuntimeStreamingSentence") Coroutine { text: String, token: String, gatewayBaseUrl: String, gatewayToken: String ->
+            val diagnosticTrace = local.aios.glass.speech.D21VoiceDiagnostics.speechTrace(token)
+            withContext(Dispatchers.IO) {
+                local.aios.glass.speech.D21VoicePlayback.speakStreaming(text, token, gatewayBaseUrl, gatewayToken, diagnosticTrace)
+            }
+        }
+        AsyncFunction("appendRuntimeStreamingSentence") Coroutine { text: String, token: String, gatewayBaseUrl: String, gatewayToken: String ->
+            val diagnosticTrace = local.aios.glass.speech.D21VoiceDiagnostics.speechTrace(token)
+            withContext(Dispatchers.IO) {
+                local.aios.glass.speech.D21VoicePlayback.appendStreaming(text, token, gatewayBaseUrl, gatewayToken, diagnosticTrace)
+            }
+        }
+        AsyncFunction("finishRuntimeStreamingSpeech") Coroutine { token: String ->
+            withContext(Dispatchers.IO) { local.aios.glass.speech.D21VoicePlayback.finishStreaming(token) }
+        }
+        AsyncFunction("startLocalTranscriber") Coroutine { ->
+            withContext(Dispatchers.IO) { local.aios.glass.AiosRuntimeControl.requireRunning(); check(deviceManager?.startLocalTranscriber() == true) { "LOCAL_STT_INITIALIZATION_FAILED" } }
+        }
+        AsyncFunction("stopLocalTranscriber") Coroutine { ->
+            withContext(Dispatchers.IO) { deviceManager?.stopLocalTranscriber() }
+        }
+        AsyncFunction("releaseLocalSpeech") Coroutine { ->
+            withContext(Dispatchers.IO) { deviceManager?.stopLocalTranscriber(); com.mentra.core.tts.TTSTools.releaseModel() }
+        }
+        AsyncFunction("restartTranscriber") Coroutine { ->
+            withContext(Dispatchers.IO) { local.aios.glass.AiosRuntimeControl.requireRunning(); deviceManager?.restartTranscriber() }
+        }
+
+        // MARK: - Audio Playback Monitoring
+
+        SdkAsyncFunction("setOwnAppAudioPlaying") { playing: Boolean ->
+            sdk?.setOwnAppAudioPlaying(playing)
+        }
+
+        // MARK: - Live PCM output stream (miniapp speaker.createStream)
+        //
+        // MentraOS-internal. 16-bit LE PCM chunks into a streaming AudioTrack
+        // (USAGE_MEDIA → follows the media route, e.g. A2DP to glasses).
+        // write/close run *blocking on Dispatchers.IO*, not the shared Expo
+        // AsyncFunctionQueue: write intentionally blocks for backpressure and
+        // close blocks until the backlog drains — either would otherwise stall
+        // every other native call queued behind them.
+
+        AsyncFunction("pcmStreamOpen") { streamId: String, sampleRate: Int, channels: Int, volume: Double ->
+            PcmStreamManager.open(streamId, sampleRate, channels, volume.toFloat())
+        }
+
+        AsyncFunction("pcmStreamWrite") Coroutine { streamId: String, base64: String ->
+            withContext(Dispatchers.IO) {
+                mapOf("bufferedMs" to PcmStreamManager.write(streamId, base64))
+            }
+        }
+
+        AsyncFunction("pcmStreamClose") Coroutine { streamId: String ->
+            withContext(Dispatchers.IO) {
+                mapOf("durationMs" to PcmStreamManager.close(streamId))
+            }
+        }
+
+        AsyncFunction("pcmStreamAbort") { streamId: String ->
+            PcmStreamManager.abort(streamId)
+        }
+
+        // *Blocking on Dispatchers.IO, not the shared AsyncFunctionQueue: these wait on
+        // a CountDownLatch (up to 5s) for a BLE round-trip, which would otherwise stall
+        // every other native call queued behind them.
+        AsyncFunction("getGlassesMediaVolume") Coroutine { ->
+            val cm = deviceManager ?: throw IllegalStateException("device_manager_null")
+            withContext(Dispatchers.IO) { cm.getGlassesMediaVolumeBlocking() }
+        }
+
+        AsyncFunction("setGlassesMediaVolume") Coroutine { level: Int ->
+            val cm = deviceManager ?: throw IllegalStateException("device_manager_null")
+            withContext(Dispatchers.IO) { cm.setGlassesMediaVolumeBlocking(level) }
+        }
+
+        AsyncFunction("setSpeakerRoute") { enabled: Boolean ->
+            val cm = deviceManager ?: throw IllegalStateException("device_manager_null")
+            cm.setSpeakerRoute(enabled)
+        }
+
+        // MARK: - RGB LED Control
+
+        SdkCoroutineFunction("rgbLedControl") {
+                requestId: String,
+                packageName: String?,
+                action: String,
+                color: String?,
+                onDurationMs: Int,
+                offDurationMs: Int,
+                count: Int ->
+            requireSdk().rgbLedControl(
+                    RgbLedRequest(
+                            requestId = requestId,
+                            packageName = packageName,
+                            action = RgbLedAction.fromValue(action),
+                            color = RgbLedColor.fromValue(color),
+                            onDurationMs = onDurationMs,
+                            offDurationMs = offDurationMs,
+                            count = count,
+                    )
+            ).values
+        }
+
+        // MARK: - STT Commands
+
+        AsyncFunction("setSttModelDetails") { path: String, languageCode: String ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.bluetoothsdk.stt.STTTools.setSttModelDetails(context, path, languageCode)
+        }
+
+        AsyncFunction("getSttModelPath") { ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.bluetoothsdk.stt.STTTools.getSttModelPath(context)
+        }
+
+        AsyncFunction("checkSttModelAvailable") { ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.bluetoothsdk.stt.STTTools.checkSTTModelAvailable(context)
+        }
+
+        AsyncFunction("validateSttModel") { path: String ->
+            com.mentra.bluetoothsdk.stt.STTTools.validateSTTModel(path)
+        }
+
+        // Runs on Dispatchers.IO, not the shared Expo AsyncFunctionQueue: bz2/tar
+        // extraction of the 100—50MB model is a multi-minute, CPU-bound job. On the
+        // shared queue it froze every other native call in the app until it finished.
+        AsyncFunction("extractTarBz2") Coroutine { sourcePath: String, destinationPath: String ->
+            withContext(Dispatchers.IO) {
+                com.mentra.bluetoothsdk.stt.STTTools.extractTarBz2(sourcePath, destinationPath)
+            }
+        }
+
+        // MARK: - TTS Commands
+
+        AsyncFunction("setTtsModelDetails") { path: String, languageCode: String ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.core.tts.TTSTools.setTtsModelDetails(context, path, languageCode)
+        }
+
+        AsyncFunction("getTtsModelPath") { ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.core.tts.TTSTools.getTtsModelPath(context)
+        }
+
+        AsyncFunction("getTtsModelLanguage") { ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.core.tts.TTSTools.getTtsModelLanguage(context)
+        }
+
+        AsyncFunction("checkTtsModelAvailable") { ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            com.mentra.core.tts.TTSTools.checkTTSModelAvailable(context)
+        }
+
+        AsyncFunction("validateTtsModel") { path: String ->
+            com.mentra.core.tts.TTSTools.validateTTSModel(path)
+        }
+
+        // Runs on Dispatchers.IO, not the shared Expo AsyncFunctionQueue: TTS synthesis
+        // is a synchronous JNI call that would otherwise block other native calls.
+        AsyncFunction("generateTtsAudio") Coroutine {
+                text: String,
+                modelPath: String,
+                outputPath: String,
+                speakerId: Int,
+                speed: Double ->
+            val context =
+                    appContext.reactContext
+                            ?: appContext.currentActivity
+                                    ?: throw IllegalStateException("No context available")
+            withContext(Dispatchers.IO) {
+                com.mentra.core.tts.TTSTools.generateTtsAudio(
+                        context,
+                        text,
+                        modelPath,
+                        outputPath,
+                        speakerId,
+                        speed.toFloat()
+                )
+            }
+        }
+    }
+}
+
+private fun Map<String, Any>?.toMentraDevice(): Device? {
+    val values = this ?: return null
+    val model = values["model"] as? String ?: return null
+    val name = values["name"] as? String ?: return null
+    val address = values["address"] as? String
+    val projectName = values["projectName"] as? String
+    val rssi = (values["rssi"] as? Number)?.toInt()
+    val id = values["id"] as? String
+    return Device(
+            model = DeviceModel.fromDeviceType(model),
+            name = name,
+            address = address?.takeIf { it.isNotBlank() },
+            projectName = projectName?.takeIf { it.isNotBlank() },
+            rssi = rssi,
+            id = id?.takeIf { it.isNotBlank() } ?: address?.takeIf { it.isNotBlank() } ?: "$model:$name",
+    )
+}
+
+private fun Map<String, Any?>.toPhotoCaptureDefaults(): PhotoCaptureDefaults =
+        PhotoCaptureDefaults(
+                size = (this["size"] as? String)?.let { PhotoSize.fromValue(it) },
+                mfnr = this["mfnr"] as? Boolean,
+                zsl = this["zsl"] as? Boolean,
+                noiseReduction = this["noiseReduction"] as? Boolean,
+                edgeEnhancement = this["edgeEnhancement"] as? Boolean,
+                ispDigitalGain = (this["ispDigitalGain"] as? Number)?.toInt(),
+                ispAnalogGain = this["ispAnalogGain"] as? String,
+                aeExposureDivisor = (this["aeExposureDivisor"] as? Number)?.toInt(),
+                isoCap = (this["isoCap"] as? Number)?.toInt(),
+                compress = this["compress"] as? String,
+                sound = this["sound"] as? Boolean,
+                resetCaptureTuning = this["resetCaptureTuning"] as? Boolean == true,
+        )
+
+private fun Map<String, Any>?.toMentraConnectOptions(): ConnectOptions {
+    val values = this ?: return ConnectOptions()
+    return ConnectOptions(
+            saveAsDefault = values["saveAsDefault"] as? Boolean ?: true,
+            cancelExistingConnectionAttempt = values["cancelExistingConnectionAttempt"] as? Boolean ?: true,
+    )
+}

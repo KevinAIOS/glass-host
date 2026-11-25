@@ -1,0 +1,36 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <permission
+    android:name="${applicationId}.permission.CRUST_NOTIFICATION_BRIDGE"
+    android:protectionLevel="signature" />
+  <uses-permission android:name="${applicationId}.permission.CRUST_NOTIFICATION_BRIDGE" />
+
+  <permission android:name="local.aios.permission.BIND_APP" android:protectionLevel="normal" />
+  <uses-permission android:name="local.aios.permission.BIND_APP" />
+  <queries><intent><action android:name="local.aios.glass.AIOS_APP" /></intent></queries>
+  <application>
+    <service
+      android:name="com.mentra.crust.services.NotificationListenerServiceImpl"
+      android:label="@string/mentra_crust_notification_listener_label"
+      android:enabled="false"
+      android:exported="false"
+      android:process=":notif"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+      <meta-data android:name="android.service.notification.default_filter_types" android:value="conversations|alerting" />
+      <meta-data android:name="android.service.notification.disabled_filter_types" android:value="ongoing|silent" />
+    </service>
+
+    <receiver
+      android:name="com.mentra.crust.services.NotificationConfigReceiver"
+      android:enabled="true"
+      android:exported="false"
+      android:permission="${applicationId}.permission.CRUST_NOTIFICATION_BRIDGE"
+      android:process=":notif" />
+
+    <!-- The Mapbox Navigation SDK delivers turn-by-turn steps inline via
+         RouteProgress (no Messenger-IPC service), so the Google-era
+         NavInfoReceiverService is gone. Nothing to register here for nav. -->
+  </application>
+</manifest>

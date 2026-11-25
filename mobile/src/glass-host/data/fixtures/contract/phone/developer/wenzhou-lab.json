@@ -1,0 +1,30 @@
+{
+ "schema_version": "v1alpha",
+ "developer": {
+  "developer_id": "dev_wenzhou_lab",
+  "name": "Wenzhou Lab"
+ },
+ "bio": "做厨房和购物里的小助手。",
+ "verified": false,
+ "experiences": [
+  {
+   "product_id": "prd_cook01",
+   "slug": "home-cook",
+   "name": "会做饭的人",
+   "summary": "看着你切菜，下一步先说出来",
+   "mode": "realtime",
+   "categories": [
+    "生活"
+   ],
+   "developer": {
+    "developer_id": "dev_wenzhou_lab",
+    "name": "Wenzhou Lab"
+   },
+   "installed": false,
+   "device_fit": "missing_capability",
+   "missing": [
+    "camera"
+   ]
+  }
+ ]
+}

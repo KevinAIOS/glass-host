@@ -1,0 +1,4 @@
+{"schema_version": "v1alpha", "id": "leave-office",
+ "when": {"kind": "signal", "fire": "leave",
+   "expr": {"signal": "place.geofence", "op": "is", "value": true,
+            "params": {"lat": 31.2304, "lng": 121.4737, "radius_m": 200}}}}

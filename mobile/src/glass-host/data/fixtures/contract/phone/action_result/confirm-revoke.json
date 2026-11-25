@@ -1,0 +1,8 @@
+{
+ "ok": false,
+ "needs_confirm": {
+  "title": "收回麦克风？",
+  "message": "会议理解正在用麦克风记录这场会。收回后它马上停下，已经记下的会留着。",
+  "action_label": "收回"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "schema_version": "v1alpha",
+ "start_reason": "inbox_answer",
+ "answer": {
+  "schema_version": "v1alpha",
+  "item_id": "ask_dec001",
+  "kind": "confirm",
+  "outcome": "answered",
+  "at": 1790000060000,
+  "confirmed": true
+ }
+}

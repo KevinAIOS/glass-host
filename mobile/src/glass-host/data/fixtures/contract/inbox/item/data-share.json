@@ -1,0 +1,15 @@
+{
+ "schema_version": "v1alpha",
+ "item_id": "ask_dat001",
+ "experience": "nearby-food",
+ "kind": "data_share",
+ "question": "「附近吃的」想知道你今天有没有会",
+ "detail": "用来避开你有会的时间段。",
+ "written_by": "system",
+ "created_at": 1790000000000,
+ "state": "pending",
+ "data_share": {
+  "from_experience": "meeting-notes",
+  "what": "今天有没有会"
+ }
+}

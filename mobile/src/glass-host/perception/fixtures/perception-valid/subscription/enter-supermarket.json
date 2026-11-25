@@ -1,0 +1,2 @@
+{"schema_version": "v1alpha", "id": "enter-supermarket",
+ "when": {"kind": "signal", "expr": {"signal": "place.category", "op": "eq", "value": "shopping.supermarket"}}}

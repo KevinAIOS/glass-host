@@ -1,0 +1,65 @@
+{
+ "schema_version": "v1alpha",
+ "realtime": [
+  {
+   "slug": "meeting-notes",
+   "name": "会议理解",
+   "mode": "realtime",
+   "state": "running"
+  },
+  {
+   "slug": "social-assist-live",
+   "name": "社交辅助",
+   "mode": "realtime",
+   "state": "installed"
+  },
+  {
+   "slug": "flight-helper",
+   "name": "航班助手",
+   "mode": "realtime",
+   "state": "installed"
+  }
+ ],
+ "guardian": [
+  {
+   "slug": "live-translate",
+   "name": "实时翻译",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "看到外语时"
+  },
+  {
+   "slug": "gesture-frame",
+   "name": "手势取景",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "用手在眼前框一下"
+  },
+  {
+   "slug": "life-journal",
+   "name": "Life Journal",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "每天夜里"
+  },
+  {
+   "slug": "shopping-guard",
+   "name": "购物守护",
+   "mode": "guardian",
+   "state": "enabled",
+   "trigger_summary": "进超市时"
+  },
+  {
+   "slug": "foreign-hint",
+   "name": "陌生语言提示",
+   "mode": "guardian",
+   "state": "installed"
+  },
+  {
+   "slug": "fitness-coach",
+   "name": "健身陪练",
+   "mode": "guardian",
+   "state": "installed"
+  }
+ ]
+}

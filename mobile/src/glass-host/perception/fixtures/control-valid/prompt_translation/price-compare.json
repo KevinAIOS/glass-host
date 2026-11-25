@@ -1,0 +1,10 @@
+{"schema_version": "v1alpha",
+ "entries": [
+  {"subscription": {"schema_version": "v1alpha", "id": "in-supermarket",
+    "when": {"kind": "signal", "expr": {"signal": "place.category", "op": "eq", "value": "shopping"}}},
+   "rationale": "提示词里的「在超市里」"},
+  {"subscription": {"schema_version": "v1alpha", "id": "hesitating-over-product",
+    "when": {"kind": "semantic", "text": "用户在购物场所里拿着或盯着一件商品，看起来在犹豫要不要买"}},
+   "rationale": "提示词里的「犹豫买不买某件商品时」"}],
+ "permissions": ["aios.permission.location", "aios.permission.camera"],
+ "unresolved": ["「最便宜的渠道」是执行时要做的事，不是叫醒条件，已留给 Agent 处理"]}

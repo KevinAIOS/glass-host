@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <application>
+    <activity android:name="local.aios.glass.meta.HostRestartActivity" android:exported="false"
+      android:process=":aios_recovery" android:taskAffinity="${applicationId}.aios_recovery"
+      android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    <service android:name="local.aios.glass.meta.MetaMediaService" android:exported="false" android:foregroundServiceType="connectedDevice|microphone" />
+    <meta-data android:name="com.meta.wearable.mwdat.APPLICATION_ID" android:value="@string/aios_meta_application_id" />
+    <meta-data android:name="com.meta.wearable.mwdat.CLIENT_TOKEN" android:value="@string/aios_meta_client_token" />
+    <meta-data android:name="com.meta.wearable.mwdat.ANALYTICS_OPT_OUT" android:value="true" />
+    <activity android:name="local.aios.glass.meta.MetaPermissionActivity" android:exported="false" />
+    <activity android:name="local.aios.glass.meta.MetaRedirectActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="aiosglassmeta" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,0 +1,20 @@
+{
+ "schema_version": "v1alpha",
+ "wake_on": [
+  {
+   "written_by": "developer",
+   "subscription": {
+    "schema_version": "v1alpha",
+    "id": "every-night",
+    "when": {
+     "kind": "signal",
+     "expr": {
+      "signal": "time.local",
+      "op": "gt",
+      "value": "23:00"
+     }
+    }
+   }
+  }
+ ]
+}
